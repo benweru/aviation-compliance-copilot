@@ -63,7 +63,9 @@ The other variables are already in `render.yaml`: production, debug off, Postgre
 1. `php artisan config:cache`, `route:cache`, and `view:cache`
 2. `php artisan migrate --force`, up to 5 tries, 5 seconds apart, because Neon's free compute is often asleep
 3. If the `clauses` table is empty, `php artisan avco:ingest-regulations`
-4. If `AVCO_SEED_DEMO=true` and there are no users, `php artisan db:seed --force`
+4. If `AVCO_SEED_DEMO=true` and there are no users, `php artisan db:seed --force`. The seeder goes through the workflow, so it writes the first audit events. Afterwards `php artisan avco:restore-demo-files` redraws any missing seeded PNG.
+
+After the first deploy, open a Render shell and run `php artisan avco:audit-verify` (expect "Chain verified") and `php artisan avco:eval` (expect precision and recall 1.0). The audit table is append-only; re-seeding deletes applications but not audit events.
 5. `frankenphp php-server` serves `public/` on `PORT` (or 10000)
 
 The ingest command embeds clause text only when `GEMINI_API_KEY` is set (and `AVCO_AI_OFFLINE` is not true). With no key it still loads the clauses and full-text search works. The PDF it reads is `storage/app/regulations/kcaa-ln95-2018-personnel-licensing.pdf`, which is copied into the image. `pdftotext` comes from `poppler-utils`.

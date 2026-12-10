@@ -51,7 +51,9 @@ The first visit loads `resources/views/app.blade.php`. That template pulls in th
 | `app/Services/Demo` | `SyntheticDocumentFactory`, PNG fixtures for the seed |
 | `app/Services/LlmGateway.php` | The only call to the model. `FieldExtractor` uses `laravel/ai` file helpers (`Image::fromPath`, `Document::fromPath`) to attach the upload, then passes that attachment to `LlmGateway::structured`. |
 | `app/Jobs` | `RunComplianceCheck` |
-| `app/Console/Commands` | `avco:ingest-regulations` (`IngestRegulations.php`), `avco:restore-demo-files` (`RestoreDemoFiles.php`) |
+| `app/Console/Commands` | `avco:ingest-regulations` (`IngestRegulations.php`), `avco:restore-demo-files` (`RestoreDemoFiles.php`), `avco:eval` (`RunEvaluationCommand.php`), `avco:audit-verify` (`AuditVerify.php`) |
+| `app/Services/Evaluation`, `database/evals` | `EvaluationRunner`, `EvaluationScorer`, the 36 cases |
+| `app/Services/Audit`, `app/Models/AuditEvent.php` | `AuditLog::record` and `verify` |
 | `database/migrations` | Starter tables (users, sessions, cache, jobs, passkeys, two-factor) plus AvCo's role column, `clauses` (`vector(768)`, generated `tsvector`), `applications`, `application_documents`, `findings`, and `status_changes` |
 | `database/seeders` | Four demo users and eight synthetic applications |
 | `resources/js/pages` | Inertia pages: queue, review, applications, regulations, audit, evaluation, auth, settings |
@@ -114,7 +116,9 @@ Checked against `ApplicationStatus.php`, `ApplicationWorkflow.php`, `QueueContro
 - References look like `PEL-2026-04801`. `nextReference` first takes a Postgres advisory lock for the year (`pg_advisory_xact_lock`, released at commit), so two submissions at the same moment cannot read the same last number. Then it takes the highest `PEL-{year}-` reference and adds one. When that year has no row, the number starts at 4801.
 - SLA is 10 days (`config/avco.php` `sla_days`). The queue and the review header show days waiting against that number, and the queue prints "overdue" when an open file is past it. Nothing auto-rejects.
 
-Honest gap: the enum allows Info requested → Submitted. Nothing in `ApplicationController` performs that move. `DecisionFooter` only posts `info_requested`. The return trip is not built.
+### Resubmit after "info requested"
+
+`DecisionFooter` posts `info_requested`; the inspector's reason is stored on the application. The applicant then sees an "Inspector's reason" card on `applications/show.tsx` with a required answer box (at least 10 characters, `ResubmitRequest`). That posts to `POST /applications/{application}/resubmit` (`throttle:10,1`), which calls `ApplicationPolicy::resubmit` (owner only, status must be `info_requested`) and then `ApplicationWorkflow::resubmit`. The workflow locks the row, re-checks the owner, clears inspector, claim time and decision, moves to `submitted`, writes a `status_changes` row, and dispatches `RunComplianceCheck` again. The file is then back in the queue for `claimNext`. Tests: `WorkflowTest` (resubmit, other applicant 403, inspector 403, blank answer rejected, wrong status rejected). Replacement uploads are not built: the answer is text only.
 
 ## Compliance check
 
@@ -234,7 +238,8 @@ If a live call throws, `LlmGateway` returns null, that one run is recorded as of
 - The free Gemini tier makes ingest sleep and retry. `AVCO_SEED_PAUSE` pauses between seeded applications when the key is on. The default is 0, so the pause is off unless you set it.
 - `info_requested` → `submitted` is allowed by the enum and is not wired to a screen.
 - The review `history` prop is unused. The timeline is on the applicant page.
-- The audit hash chain and the 36-case evaluation are placeholder pages. They are not built.
+- The evaluation set is 36 synthetic cases for one licence type, scored offline. A perfect score shows the rules do what the author expected; it is not proof about real applications. Live-model evaluation is not built.
+- Audit events keep no free text (reasons and notes stay in `status_changes`). `check.completed` is written after the check's own transaction, so a failed audit write could leave a check without an event (`docs/CODE_REVIEW.md`).
 - On a laptop the queue connection in `.env.example` is `database`, so a new submission waits for `php artisan queue:work`. Render sets `sync` because the free plan has no worker (`render.yaml`).
 - This PDF currently ingests as 748 clauses. That is a result, not a constant. The test only asserts more than 200.
 - Starter-kit `dark:` classes remain in a few components. `resources/css/app.css` has no `.dark` block and no theme toggle, and `app.css` ties the `dark` variant to a `.dark` class that is never set, so those utilities never apply, even when the operating system prefers dark. Design tokens on `:root` stay the light palette. The two-factor modal sets its appearance to the string `'light'`. `resources/js/components/ui/sonner.tsx` sets `theme="light"`.
@@ -291,7 +296,7 @@ Today: `status_changes` (who, from, to, reason, time) and findings tied to `chec
 
 **13. How would you evaluate the AI?**
 
-Phase 2, not built. The evaluation page names a set of 36 synthetic applications with planted defects, and three measures: defect recall, citation accuracy, and false alarms per application. The seeder already plants defects in eight files: one clean submitted file, an expired medical, age 16, hours short and mismatched, a middle initial, a class 3 medical, one clean approval, and one rejection for an expired medical. That eight is a demo, not the 36-case set. No metric is computed.
+With the evaluation set I built: 36 synthetic PPL(A) cases in `database/evals/ppl_a_cases.php`, each with the findings and clause refs it must produce. `EvaluationRunner` pushes every case through the real `ComplianceCheck` inside a transaction that is rolled back (own temporary storage folder, AI forced offline so the run is deterministic). `EvaluationScorer` computes true positives, false positives and misses per rule code, micro precision and recall, citation accuracy (the clause ref matches and the citation verifier accepts it), and whether the 4 prompt-injection cases produced no extra findings or status change. `php artisan avco:eval` prints it and `/evaluation` shows the latest run. Today every score is 1.0 offline. I would say plainly that this tests the rules, not the model: rules are deterministic, and the dataset is mine. Judging the live model needs a held-out set written by someone else and a live run.
 
 **14. Real client data?**
 
@@ -303,4 +308,17 @@ The code was written with the Grok Build coding agent under my direction. I revi
 
 **16. What would you improve next?**
 
-In the plan's order: the 36-case evaluation, then the hash chain, then (extra, not scheduled) a service split and fees. Two gaps matter to an inspector before any of that split. First, resubmit after info requested: the button records the request, and no screen lets the applicant answer, so the file stops. Second, durable file storage: on Render a restart deletes the PDFs and PNGs, and the inspector's download 404s even though the decision rows are still in Neon.
+Phase 2 items 4 and 5 are done (evaluation set, audit trail), and so is resubmit. What is left, in order: durable file storage (on Render a restart deletes the PDFs and PNGs; seeded PNGs are redrawn by `avco:restore-demo-files`, real uploads are not recoverable, so move uploads to object storage), writing the audit event inside the check's transaction, replacement uploads on resubmit, a live-model evaluation on a held-out set, and then (extra, not scheduled) a service split and fees.
+
+
+## Audit trail
+
+Files: `app/Services/Audit/AuditLog.php`, `app/Models/AuditEvent.php`, migration `2026_12_11_000400_create_audit_events_table.php`, `app/Console/Commands/AuditVerify.php`, `app/Http/Controllers/AuditController.php`, `resources/js/pages/audit/index.tsx`.
+
+- Each event stores `sequence` (1, 2, 3, no gaps), time, actor, action, subject, a small payload, `prev_hash` and `hash`. The hash is SHA-256 over those fields joined with `|`, with the payload as JSON with keys sorted (`SORT_STRING`). The first event's `prev_hash` is 64 zeros.
+- `AuditLog::record` runs inside the caller's database transaction and first takes a Postgres advisory lock, so two requests cannot take the same sequence number. If the business change rolls back, the event rolls back with it.
+- Append-only has two layers: the model throws on update and delete, and a Postgres trigger raises on any UPDATE, DELETE or TRUNCATE, so raw SQL fails too. A database owner could still disable the trigger, which is why `verify` exists.
+- `AuditLog::verify()` recomputes every hash and link and returns the first broken sequence, or null. `php artisan avco:audit-verify` exits 0 or 1. `/audit` (inspectors and admins) shows the last 50 events, a filter by reference and a "Chain verified" or "Broken at #n" badge.
+- Events: `application.submitted`, `.claimed`, `.decided`, `.resubmitted`, `check.completed`, `document.viewed`. Payloads hold the reference and codes only, never free text.
+- Tests: `tests/Feature/AuditTrailTest.php` (chain links, tamper detection at the right sequence, trigger blocks, workflow writes events, applicant 403, command exit codes).
+- Honest limits: a hash chain proves the log was not edited after the fact; it does not stop someone with full database control from rebuilding the whole chain. Anchoring the latest hash somewhere outside the database would cover that.

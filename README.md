@@ -15,12 +15,15 @@ An inspector's co-pilot for a civil aviation authority. It reads a personnel-lic
 - Private document download
 - Demo seed
 - Fortify login (registration and password reset are commented out in `config/fortify.php`)
+- Row locks on claim and decide, a per-year lock on reference numbers, and `<`/`>` escaping of text sent to the model
+- `php artisan avco:restore-demo-files` redraws seeded PNGs after a disk wipe
 
-## Phase 2, not built
+## Phase 2
 
-- Evaluation set. The `/evaluation` route renders a placeholder page.
-- Hash-chained audit log. The `/audit` route renders a placeholder page. The history that exists today is the `status_changes` table. Those rows are not hashed.
-- A microservices split and a fee step (`docs/PLAN.md`, item 6).
+- **Evaluation set (built).** 36 synthetic PPL(A) cases in `database/evals/ppl_a_cases.php`, scored by `php artisan avco:eval` and shown on `/evaluation`: precision and recall per rule, citation accuracy, and 4 prompt-injection cases. Offline result today: precision 1.0, recall 1.0, citation accuracy 1.0, injection 4/4.
+- **Hash-chained audit trail (built).** `audit_events` is append-only (model guard plus Postgres triggers). Each row stores the SHA-256 of the previous one. `php artisan avco:audit-verify` walks the chain and `/audit` shows it.
+- **Resubmit (built).** When an inspector requests information, the applicant answers on the application page and the file returns to the queue.
+- Not built: a microservices split and a fee step (`docs/PLAN.md`, item 6).
 
 ## Stack
 
@@ -66,9 +69,13 @@ Regulations search for "medical certificate private pilot". The header says 748 
 
 ![Regulations search](docs/screenshots/07-regulations-search.png)
 
-Audit trail placeholder. The card says "Arriving in phase 2" and describes a SHA-256 chain and a verify command. That command is not in the repo.
+Evaluation page: metrics from the 36-case set.
 
-![Audit trail placeholder](docs/screenshots/08-audit-placeholder.png)
+![Evaluation](docs/screenshots/11-evaluation.png)
+
+Audit trail: hash-chained events with a "Chain verified" badge.
+
+![Audit trail](docs/screenshots/12-audit-trail.png)
 
 Applicant form for a new PPL(A) first issue. Nationality is prefilled "Kenyan". Medical class is Class 2. The documents note says PDF, PNG, or JPG, up to 10 MB, synthetic documents only.
 
@@ -129,6 +136,8 @@ The login page prints the first, third, and fourth addresses when `AVCO_SHOW_DEM
 php artisan test
 ```
 
+Other commands: `php artisan avco:eval` (run the evaluation set), `php artisan avco:audit-verify` (exit 0 when the audit chain is intact, 1 with the first broken sequence), `php artisan avco:restore-demo-files`.
+
 `phpunit.xml` forces `DB_CONNECTION=pgsql`, `DB_DATABASE=avco_test`, and `AVCO_AI_OFFLINE=true`. Tests do not use SQLite.
 
 ## More
@@ -136,3 +145,5 @@ php artisan test
 - [How it works](docs/HOW_IT_WORKS.md)
 - [Deploy](docs/DEPLOY.md)
 - [Build plan](docs/PLAN.md)
+- [Demo script](docs/DEMO_SCRIPT.md)
+- [Code review notes](docs/CODE_REVIEW.md)

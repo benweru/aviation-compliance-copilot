@@ -7,8 +7,8 @@ Deadline: live URL + recording by Sunday 13 Dec 2026, night EAT. Interview: Mon 
 | 1 | Regulations ingested as clauses (pgvector) | Done in phase 1 |
 | 2 | Licence application workflow (Submitted → Under review → Approved / Rejected, plus Info requested) | Done in phase 1 |
 | 3 | Cited findings (clause ids checked in code) | Done in phase 1 |
-| 4 | Evaluation set (synthetic cases with planted defects) and metrics | Phase 2, not built. The `/evaluation` page is a placeholder. The seeder's eight files are demo data, not the evaluation set. |
-| 5 | Hash-chained audit trail | Phase 2, not built. The `/audit` page is a placeholder. `status_changes` is the history that exists. Those rows are not hashed. |
+| 4 | Evaluation set (synthetic cases with planted defects) and metrics | Done in phase 2: 36 cases, `avco:eval`, `/evaluation`. Offline precision, recall and citation accuracy are 1.0, injection 4/4. |
+| 5 | Hash-chained audit trail | Done in phase 2: `audit_events` with a SHA-256 chain, append-only triggers, `avco:audit-verify` and `/audit`. |
 | 6 | Extras: microservices behind an API gateway, fee / payment step | Not scheduled. Not built. |
 
 ## What was done
@@ -31,10 +31,6 @@ The review screen (`resources/js/pages/review/show.tsx`) shows the documents, fi
 
 ## Next
 
-Build item 4, then item 5.
-
-Item 4 is the evaluation page's set of 36 synthetic applications with planted defects. The page names three measures: defect recall, citation accuracy, and false alarms per application. None of those are computed today.
-
-Item 5 is the hash chain the audit page describes: each new row stores the SHA-256 of the previous row, and a verify command walks the chain. That command does not exist. `status_changes` stays the record until then.
+Items 4 and 5 are built, along with resubmit after "info requested". Open follow-ups are listed in `docs/CODE_REVIEW.md`. Next, in order: object storage for uploads, the audit event inside the check transaction, replacement uploads on resubmit, a live-model evaluation on a held-out set.
 
 Item 6 waits until more than one team would deploy the pieces separately. It is not the next move.
