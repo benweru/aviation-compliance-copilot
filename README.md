@@ -1,6 +1,6 @@
-# Aviation Compliance Co-pilot
+# AvCo: Aviation Compliance Co-pilot
 
-An AI-assisted compliance co-pilot for civil aviation regulators. It covers the licence application workflow, AI field extraction, and compliance findings that each cite the exact regulation clause, with a human inspector making every decision. It also keeps a tamper-evident, hash-chained audit trail.
+AvCo is an AI-assisted compliance co-pilot for civil aviation regulators. It covers the licence application workflow, AI field extraction, and compliance findings that each cite the exact regulation clause, with a human inspector making every decision. It also keeps a tamper-evident, hash-chained audit trail.
 
 > **Synthetic data only.** No real applicant or client data is ever sent to an AI model.
 
