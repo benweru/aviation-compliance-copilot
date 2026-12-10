@@ -26,6 +26,9 @@ class ApplicationController extends Controller
 
         $applications = Application::query()
             ->with('inspector')
+            ->withCount(['findings as flags_count' => fn ($q) => $q
+                ->whereColumn('findings.check_run_id', 'applications.last_check_run_id')
+                ->whereIn('severity', ApplicationPresenter::flagSeverities())])
             // Applicants only ever query their own rows; inspectors see everything.
             ->when(! $user->isInspector(), fn ($q) => $q->where('applicant_id', $user->id))
             ->latest('submitted_at')

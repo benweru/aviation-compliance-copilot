@@ -11,6 +11,7 @@ use App\Services\Compliance\ComplianceCheck;
 use App\Services\Workflow\ApplicationWorkflow;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
+use Inertia\Testing\AssertableInertia as Assert;
 use RuntimeException;
 use InvalidArgumentException;
 use Tests\Concerns\CreatesApplications;
@@ -266,6 +267,7 @@ class WorkflowTest extends TestCase
     public function test_an_applicant_resubmits_after_information_is_requested(): void
     {
         Bus::fake();
+        $this->ingestRegulations();
 
         $applicant = User::factory()->applicant()->create();
         $inspector = User::factory()->inspector()->create();
@@ -274,11 +276,15 @@ class WorkflowTest extends TestCase
         $note = 'Solo cross-country was 6.2 hours, flown on 12 May.';
 
         $workflow->claim($application, $inspector);
+        app(ComplianceCheck::class)->run($application->fresh());
+        $revisionBefore = $application->fresh()->check_revision;
+
+        $infoReason = 'Please confirm the solo cross-country hours.';
         $workflow->decide(
             $application,
             $inspector,
             ApplicationStatus::InfoRequested,
-            'Please confirm the solo cross-country hours.',
+            $infoReason,
         );
 
         $this->actingAs($applicant)
@@ -291,6 +297,11 @@ class WorkflowTest extends TestCase
         $this->assertNull($fresh->claimed_at);
         $this->assertNull($fresh->decided_at);
         $this->assertNull($fresh->decision_reason);
+        $this->assertNull($fresh->last_check_run_id);
+        $this->assertNull($fresh->checked_at);
+        $this->assertNull($fresh->ai_mode);
+        $this->assertSame($revisionBefore + 1, $fresh->check_revision);
+        $this->assertCount(0, $fresh->latestFindings);
 
         $change = $fresh->statusChanges()
             ->where('from_status', ApplicationStatus::InfoRequested)
@@ -408,6 +419,70 @@ class WorkflowTest extends TestCase
             ->assertSessionHas('error', $message);
 
         $this->assertSame(ApplicationStatus::InfoRequested, $application->fresh()->status);
+    }
+
+    public function test_queue_waiting_counts_only_unclaimed_submitted_applications(): void
+    {
+        $inspector = User::factory()->inspector()->create();
+        $workflow = app(ApplicationWorkflow::class);
+
+        $this->submitApplication();
+        $claimed = $this->submitApplication();
+        $workflow->claim($claimed, $inspector);
+
+        $infoRequested = $this->submitApplication();
+        $workflow->claim($infoRequested, $inspector);
+        $workflow->decide(
+            $infoRequested,
+            $inspector,
+            ApplicationStatus::InfoRequested,
+            'Please send a clearer medical certificate scan.',
+        );
+
+        $this->actingAs($inspector)
+            ->get(route('queue.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('queue/index')
+                ->where('waiting', 1));
+    }
+
+    public function test_review_show_includes_status_history(): void
+    {
+        Bus::fake();
+
+        $applicant = User::factory()->applicant()->create();
+        $inspector = User::factory()->inspector()->create();
+        $workflow = app(ApplicationWorkflow::class);
+        $application = $this->submitApplication($applicant);
+        $infoReason = 'Please confirm the solo cross-country hours.';
+        $note = 'Solo cross-country was 6.2 hours, flown on 12 May.';
+
+        $workflow->claim($application, $inspector);
+        $workflow->decide(
+            $application,
+            $inspector,
+            ApplicationStatus::InfoRequested,
+            $infoReason,
+        );
+
+        $this->actingAs($applicant)
+            ->post(route('applications.resubmit', $application), ['note' => $note]);
+
+        $historyCount = $application->fresh()->statusChanges()->count();
+
+        $this->actingAs($inspector)
+            ->get(route('review.show', $application))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('review/show')
+                ->has('history', $historyCount)
+                ->where('history', fn ($history) => collect($history)->contains(
+                    fn ($item) => $item['reason'] === $infoReason,
+                ))
+                ->where('history', fn ($history) => collect($history)->contains(
+                    fn ($item) => $item['reason'] === $note,
+                )));
     }
 
     public function test_decide_from_info_requested_still_throws(): void

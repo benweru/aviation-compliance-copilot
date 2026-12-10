@@ -84,8 +84,8 @@ export default function Evaluation({
                         </h2>
                         <p className="mt-2 text-[15px] leading-6 text-muted-foreground">
                             Run the 36-case synthetic PPL(A) evaluation set to measure
-                            rule precision, recall, citation accuracy, and prompt-injection
-                            resilience.
+                            rule precision, recall, citation accuracy, and how the injection
+                            guards and citation verifier behave, offline and deterministically.
                         </p>
                     </div>
                 ) : (

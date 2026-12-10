@@ -2,12 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ApplicationStatus;
 use App\Enums\FindingSeverity;
+use App\Models\Application;
 use App\Models\Clause;
+use App\Models\User;
 use App\Services\Compliance\ComplianceCheck;
 use App\Services\LlmGateway;
+use App\Services\Workflow\ApplicationWorkflow;
 use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
+use Inertia\Testing\AssertableInertia as Assert;
 use RuntimeException;
 use Tests\Concerns\CreatesApplications;
 use Tests\TestCase;
@@ -78,6 +84,108 @@ class ComplianceCheckTest extends TestCase
         $this->assertFalse($application->findings->contains(
             fn ($finding) => $finding->source === 'ai' && $finding->severity === FindingSeverity::Blocking,
         ));
+    }
+
+    public function test_a_stale_check_run_does_not_publish_after_resubmit(): void
+    {
+        Bus::fake();
+
+        $declared = $this->validDeclared();
+        $application = $this->submitApplication(
+            declared: $declared,
+            documents: $this->matchingDocuments($declared, [
+                'medical_certificate' => ['valid_until' => now()->subDays(10)->toDateString()],
+            ]),
+        );
+
+        $check = app(ComplianceCheck::class);
+        $check->run($application->fresh());
+        $this->assertNotNull($application->fresh()->last_check_run_id);
+
+        $inspector = User::factory()->inspector()->create();
+        $workflow = app(ApplicationWorkflow::class);
+        $workflow->claim($application->fresh(), $inspector);
+        $workflow->decide(
+            $application->fresh(),
+            $inspector,
+            ApplicationStatus::InfoRequested,
+            'Please confirm the solo cross-country hours on the logbook.',
+        );
+
+        // In-memory model from before resubmit still carries the old check_revision.
+        $staleModel = Application::query()->findOrFail($application->id);
+
+        $applicant = User::findOrFail($application->applicant_id);
+        $workflow->resubmit(
+            $application->fresh(),
+            $applicant,
+            'Updated solo hours are on page 3 of the logbook.',
+        );
+
+        $afterResubmit = $application->fresh();
+        $this->assertNull($afterResubmit->last_check_run_id);
+        $findingsBeforeStaleRun = $afterResubmit->findings()->count();
+
+        $result = $check->run($staleModel);
+
+        $this->assertTrue($result['stale'] ?? false);
+        $fresh = $application->fresh();
+        $this->assertNull($fresh->last_check_run_id);
+        $this->assertNull($fresh->checked_at);
+        $this->assertNull($fresh->ai_mode);
+        $this->assertSame($findingsBeforeStaleRun, $fresh->findings()->count());
+        $this->assertCount(0, $fresh->latestFindings);
+    }
+
+    public function test_a_check_on_a_freshly_created_model_still_publishes(): void
+    {
+        // The in-memory model has not loaded the DB default for check_revision (null vs 0).
+        // submit() returns the model as created, without the DB default loaded.
+        $application = app(ApplicationWorkflow::class)->submit(User::factory()->applicant()->create(), $this->validDeclared(), []);
+        $this->assertArrayNotHasKey('check_revision', $application->getAttributes());
+
+        $result = app(ComplianceCheck::class)->run($application);
+
+        $this->assertArrayNotHasKey('stale', $result);
+        $this->assertNotNull($application->fresh()->last_check_run_id);
+    }
+
+    public function test_applications_index_flags_match_the_queue_row(): void
+    {
+        $declared = $this->validDeclared();
+        $application = $this->submitApplication(
+            declared: $declared,
+            documents: $this->matchingDocuments($declared, [
+                'medical_certificate' => ['valid_until' => now()->subDays(10)->toDateString()],
+            ]),
+        );
+
+        app(ComplianceCheck::class)->run($application->fresh());
+        $inspector = User::factory()->inspector()->create();
+
+        $queueFlags = 0;
+        $this->actingAs($inspector)
+            ->get(route('queue.index'))
+            ->assertOk()
+            ->assertInertia(function (Assert $page) use (&$queueFlags, $application) {
+                $page->component('queue/index')
+                    ->has('applications.data', 1)
+                    ->where('applications.data.0.id', $application->id)
+                    ->etc();
+
+                $queueFlags = $page->toArray()['props']['applications']['data'][0]['flags'];
+            });
+
+        $this->actingAs($inspector)
+            ->get(route('applications.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('applications/index')
+                ->has('applications.data', 1)
+                ->where('applications.data.0.id', $application->id)
+                ->where('applications.data.0.flags', $queueFlags));
+
+        $this->assertGreaterThan(0, $queueFlags);
     }
 
     public function test_application_data_fence_escapes_angle_brackets_and_does_not_change_status(): void

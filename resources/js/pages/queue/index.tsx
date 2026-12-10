@@ -62,7 +62,7 @@ export default function Queue({ applications, counts, waiting, filters }: Props)
                     action={
                         <Button
                             size="lg"
-                            disabled={claiming}
+                            disabled={claiming || waiting === 0}
                             onClick={() =>
                                 router.post('/queue/claim-next', {}, {
                                     onStart: () => setClaiming(true),

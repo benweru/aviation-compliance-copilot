@@ -11,7 +11,7 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL_17_+_pgvector-4169E1?logo=postgresql&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Gemini-8E75B2?logo=googlegemini&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-116_passing-2ea44f)
+![Tests](https://img.shields.io/badge/tests-129_passing-2ea44f)
 
 ![AvCo review workspace](docs/screenshots/04-review-findings.png)
 
@@ -80,7 +80,7 @@ flowchart LR
 
 ## Engineering quality
 
-- **116 automated tests** (PHPUnit feature and unit tests), TypeScript type checks and production builds on every change.
+- **129 automated tests** (PHPUnit feature and unit tests), TypeScript type checks and production builds on every change.
 - Every feature goes through a plan, a review of the plan, the build and a code review, using **different AI models for building and reviewing** so the review is independent.
 - Review findings and their fixes are tracked in [`docs/CODE_REVIEW.md`](docs/CODE_REVIEW.md).
 - More reading: [How it works](docs/HOW_IT_WORKS.md), [Deployment](docs/DEPLOY.md), [Plan](docs/PLAN.md) and the [demo script](docs/DEMO_SCRIPT.md).

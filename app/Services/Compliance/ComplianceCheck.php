@@ -42,9 +42,12 @@ class ComplianceCheck
         private AuditLog $audit,
     ) {}
 
-    /** @return array{run_id:string, ai_mode:string, findings:int, dropped_citations:int} */
+    /** @return array{run_id:string, ai_mode:string, findings:int, dropped_citations:int, stale?:bool} */
     public function run(Application $application): array
     {
+        // (int): a freshly created model has not loaded the DB default (0), so it reads null.
+        $revisionAtStart = (int) $application->check_revision;
+
         $application->loadMissing('documents');
         $this->extractor->extract($application);
 
@@ -76,17 +79,35 @@ class ComplianceCheck
         }
 
         $runId = (string) Str::uuid();
-        DB::transaction(function () use ($application, $findings, $runId, $aiMode) {
-            foreach ($findings as $finding) {
-                $application->findings()->create([...$finding, 'check_run_id' => $runId]);
-            }
-            $application->update(['last_check_run_id' => $runId, 'checked_at' => now(), 'ai_mode' => $aiMode]);
+        $stale = false;
+        DB::transaction(function () use ($application, $findings, $runId, $aiMode, $revisionAtStart, &$stale) {
+            $locked = Application::query()->whereKey($application->id)->lockForUpdate()->firstOrFail();
+            if ((int) $locked->check_revision !== $revisionAtStart) {
+                $stale = true;
 
-            $this->audit->record('check.completed', null, $application, [
-                'reference' => $application->reference,
+                return;
+            }
+
+            foreach ($findings as $finding) {
+                $locked->findings()->create([...$finding, 'check_run_id' => $runId]);
+            }
+            $locked->update(['last_check_run_id' => $runId, 'checked_at' => now(), 'ai_mode' => $aiMode]);
+
+            $this->audit->record('check.completed', null, $locked, [
+                'reference' => $locked->reference,
                 'check_run_id' => $runId,
             ]);
         });
+
+        if ($stale) {
+            return [
+                'run_id' => $runId,
+                'ai_mode' => $aiMode,
+                'findings' => count($findings),
+                'dropped_citations' => $dropped,
+                'stale' => true,
+            ];
+        }
 
         return ['run_id' => $runId, 'ai_mode' => $aiMode, 'findings' => count($findings), 'dropped_citations' => $dropped];
     }

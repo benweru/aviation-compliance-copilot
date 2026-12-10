@@ -6,6 +6,7 @@ import { DecisionFooter } from '@/components/avco/review/decision-footer';
 import { FieldsPane } from '@/components/avco/review/fields-pane';
 import { FindingsPane } from '@/components/avco/review/findings-pane';
 import { LogbookPane } from '@/components/avco/review/logbook-pane';
+import { HistoryTimeline } from '@/components/avco/history-timeline';
 import { StatusPill } from '@/components/avco/status-dot';
 import { tabButtonId, tabPanelId, TextTabs } from '@/components/avco/text-tabs';
 import { formatDate } from '@/lib/format';
@@ -41,6 +42,7 @@ export default function Show({
     findings,
     fields,
     logbook,
+    history,
     check,
     can,
 }: Props) {
@@ -104,6 +106,11 @@ export default function Show({
                                     label: 'Logbook',
                                     count: logbook ? '1 page' : '–',
                                 },
+                                {
+                                    key: 'history',
+                                    label: 'History',
+                                    count: history.length,
+                                },
                             ]}
                         />
                         <div
@@ -123,6 +130,9 @@ export default function Show({
                             {tab === 'fields' && <FieldsPane fields={fields} />}
                             {tab === 'logbook' && (
                                 <LogbookPane logbook={logbook} />
+                            )}
+                            {tab === 'history' && (
+                                <HistoryTimeline history={history} />
                             )}
                         </div>
                     </section>

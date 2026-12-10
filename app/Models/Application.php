@@ -26,12 +26,14 @@ use Illuminate\Support\Carbon;
  * @property string|null $decision_reason
  * @property string|null $last_check_run_id
  * @property string|null $ai_mode
+ * @property int $check_revision
  */
 class Application extends Model
 {
     protected $fillable = [
         'reference', 'applicant_id', 'inspector_id', 'licence_type', 'status', 'declared', 'extraction',
         'submitted_at', 'claimed_at', 'decided_at', 'decision_reason', 'last_check_run_id', 'checked_at', 'ai_mode',
+        'check_revision',
     ];
 
     protected function casts(): array
@@ -45,6 +47,7 @@ class Application extends Model
             'claimed_at' => 'datetime',
             'decided_at' => 'datetime',
             'checked_at' => 'datetime',
+            'check_revision' => 'integer',
         ];
     }
 

@@ -170,6 +170,10 @@ class ApplicationWorkflow
                 'claimed_at' => null,
                 'decided_at' => null,
                 'decision_reason' => null,
+                'last_check_run_id' => null,
+                'checked_at' => null,
+                'ai_mode' => null,
+                'check_revision' => $application->check_revision + 1,
             ]);
             $this->transition($application, ApplicationStatus::Submitted, $applicant, $note);
 

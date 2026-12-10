@@ -43,7 +43,10 @@ class QueueController extends Controller
                 'all' => $counts->sum(),
                 ...collect(ApplicationStatus::cases())->mapWithKeys(fn ($s) => [$s->value => (int) ($counts[$s->value] ?? 0)]),
             ],
-            'waiting' => (int) (($counts[ApplicationStatus::Submitted->value] ?? 0) + ($counts[ApplicationStatus::UnderReview->value] ?? 0)),
+            'waiting' => Application::query()
+                ->where('status', ApplicationStatus::Submitted)
+                ->whereNull('inspector_id')
+                ->count(),
             'filters' => ['status' => $status?->value, 'search' => $search],
         ]);
     }
