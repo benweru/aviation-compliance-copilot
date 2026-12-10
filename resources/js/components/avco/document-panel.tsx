@@ -1,0 +1,127 @@
+import { FileText, Minus, PanelLeftClose, PanelLeftOpen, Plus } from 'lucide-react';
+import { useState } from 'react';
+import {
+    Collapsible,
+    CollapsibleContent,
+} from '@/components/ui/collapsible';
+import { cn } from '@/lib/utils';
+import type { DocumentItem } from '@/types/avco';
+
+/** Collapsible document viewer: thumbnails on the left, the selected document with zoom. */
+export function DocumentPanel({ documents }: { documents: DocumentItem[] }) {
+    const [open, setOpen] = useState(true);
+    const [index, setIndex] = useState(0);
+    const [zoom, setZoom] = useState(100);
+    const current = documents[index];
+
+    if (!open) {
+        return (
+            <section className="flex w-14 shrink-0 flex-col items-center gap-3 rounded-xl bg-muted pt-4">
+                <button
+                    type="button"
+                    onClick={() => setOpen(true)}
+                    className="rounded-lg p-2 text-muted-foreground hover:bg-accent hover:text-foreground"
+                    aria-label="Show documents"
+                >
+                    <PanelLeftOpen className="size-4" />
+                </button>
+                <FileText className="size-4 text-muted-foreground" />
+            </section>
+        );
+    }
+
+    return (
+        <Collapsible open={open} onOpenChange={setOpen} asChild>
+            <section className="flex w-[552px] shrink-0 flex-col rounded-xl bg-muted">
+                <div className="flex h-14 items-center justify-between px-4">
+                    <div className="flex items-center gap-2 text-[14px] font-medium">
+                        <FileText className="size-4" />
+                        {current?.label ?? 'No documents'}
+                        {current && (
+                            <span className="font-normal text-muted-foreground">
+                                {index + 1} of {documents.length}
+                            </span>
+                        )}
+                    </div>
+                    <div className="flex items-center gap-1 text-[14px] text-muted-foreground">
+                        <button
+                            type="button"
+                            className="rounded-lg p-2 hover:bg-accent"
+                            onClick={() => setZoom((z) => Math.max(50, z - 25))}
+                            aria-label="Zoom out"
+                        >
+                            <Minus className="size-4" />
+                        </button>
+                        <span className="w-11 text-center">{zoom}%</span>
+                        <button
+                            type="button"
+                            className="rounded-lg p-2 hover:bg-accent"
+                            onClick={() => setZoom((z) => Math.min(200, z + 25))}
+                            aria-label="Zoom in"
+                        >
+                            <Plus className="size-4" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setOpen(false)}
+                            className="ml-2 flex h-10 items-center gap-2 rounded-lg px-3 text-foreground hover:bg-accent"
+                        >
+                            <PanelLeftClose className="size-4" />
+                            Collapse
+                        </button>
+                    </div>
+                </div>
+                <CollapsibleContent className="flex min-h-0 flex-1">
+                    <div className="flex w-[72px] flex-col items-center gap-3 pt-2">
+                        {documents.map((doc, i) => (
+                            <button
+                                key={doc.id}
+                                type="button"
+                                onClick={() => setIndex(i)}
+                                className="flex flex-col items-center gap-1"
+                            >
+                                <span
+                                    className={cn(
+                                        'flex h-[52px] w-10 flex-col gap-1 rounded bg-white p-[5px] shadow-sm',
+                                        i === index &&
+                                            'ring-2 ring-primary ring-offset-2 ring-offset-muted',
+                                    )}
+                                >
+                                    {Array.from({ length: 6 }).map((_, n) => (
+                                        <span key={n} className="h-0.5 bg-[#D5D9DF]" />
+                                    ))}
+                                </span>
+                                <span
+                                    className={cn(
+                                        'text-[12px]',
+                                        i === index ? 'font-medium' : 'text-muted-foreground',
+                                    )}
+                                >
+                                    {doc.short_label}
+                                </span>
+                            </button>
+                        ))}
+                    </div>
+                    <div className="flex flex-1 items-start justify-center overflow-auto px-4 pb-6">
+                        {current &&
+                            (current.is_image ? (
+                                <img
+                                    src={current.url}
+                                    alt={current.label}
+                                    style={{ width: `${(zoom / 100) * 380}px` }}
+                                    className="max-w-none rounded-sm shadow-[0_4px_16px_rgba(33,41,52,0.12)]"
+                                />
+                            ) : (
+                                <iframe
+                                    src={current.url}
+                                    title={current.label}
+                                    sandbox=""
+                                    className="h-[560px] w-full rounded-sm bg-white"
+                                />
+                            ))}
+                    </div>
+                </CollapsibleContent>
+            </section>
+        </Collapsible>
+    );
+}

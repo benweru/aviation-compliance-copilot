@@ -1,0 +1,115 @@
+import { Head, router } from '@inertiajs/react';
+import { Search } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ApplicationTable, Pagination } from '@/components/avco/application-table';
+import { PageHeader } from '@/components/avco/page-header';
+import { TextTabs } from '@/components/avco/text-tabs';
+import { Button } from '@/components/ui/button';
+import type { ApplicationRow, Paginated } from '@/types/avco';
+
+type Props = {
+    applications: Paginated<ApplicationRow>;
+    counts: Record<string, number>;
+    waiting: number;
+    filters: { status: string | null; search: string };
+};
+
+const STATUS_TABS = [
+    ['all', 'All'],
+    ['submitted', 'Submitted'],
+    ['under_review', 'Under review'],
+    ['info_requested', 'Info requested'],
+    ['approved', 'Approved'],
+    ['rejected', 'Rejected'],
+] as const;
+
+export default function Queue({ applications, counts, waiting, filters }: Props) {
+    const [search, setSearch] = useState(filters.search);
+    const [claiming, setClaiming] = useState(false);
+
+    // Debounced search: update the URL 300ms after typing stops.
+    useEffect(() => {
+        if (search === filters.search) {
+            return;
+        }
+        const timer = window.setTimeout(() => {
+            router.get(
+                '/queue',
+                { status: filters.status ?? undefined, search: search || undefined },
+                { preserveState: true, replace: true },
+            );
+        }, 300);
+
+        return () => window.clearTimeout(timer);
+    }, [search, filters.search, filters.status]);
+
+    const tabHref = (key: string) => {
+        const params = new URLSearchParams();
+        if (key !== 'all') params.set('status', key);
+        if (filters.search) params.set('search', filters.search);
+        const query = params.toString();
+
+        return query ? `/queue?${query}` : '/queue';
+    };
+
+    return (
+        <>
+            <Head title="Review queue" />
+            <main className="px-12 pt-10 pb-12">
+                <PageHeader
+                    title="Review queue"
+                    description={`${waiting} applications are waiting. AI pre-checks each one; inspectors decide.`}
+                    action={
+                        <Button
+                            size="lg"
+                            disabled={claiming}
+                            onClick={() =>
+                                router.post('/queue/claim-next', {}, {
+                                    onStart: () => setClaiming(true),
+                                    onFinish: () => setClaiming(false),
+                                })
+                            }
+                        >
+                            Claim next application
+                        </Button>
+                    }
+                />
+
+                <div className="mt-8 flex h-12 items-center justify-between">
+                    <TextTabs
+                        active={filters.status ?? 'all'}
+                        tabs={STATUS_TABS.map(([key, label]) => ({
+                            key,
+                            label,
+                            count: counts[key] ?? 0,
+                            href: tabHref(key),
+                        }))}
+                    />
+                    <label className="flex h-10 w-[300px] items-center gap-2 rounded-lg bg-muted px-3 text-[14px] text-muted-foreground focus-within:shadow-[0_0_0_3px_rgba(227,116,99,.25)]">
+                        <Search className="size-4" />
+                        <input
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Search name or reference"
+                            className="flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground focus-visible:shadow-none"
+                            aria-label="Search name or reference"
+                        />
+                    </label>
+                </div>
+
+                <div className="mt-4">
+                    <ApplicationTable
+                        rows={applications.data}
+                        hrefFor={(row) => `/review/${row.id}`}
+                    />
+                    <Pagination
+                        shown={applications.data.length}
+                        total={applications.total}
+                        prev={applications.prev_page_url}
+                        next={applications.next_page_url}
+                    />
+                </div>
+            </main>
+        </>
+    );
+}
