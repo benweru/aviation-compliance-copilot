@@ -96,6 +96,8 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public',
+            // Neon refuses a connection that is not encrypted. Put sslmode=require
+            // on DB_URL; that query value wins. "prefer" is only the local fallback.
             'sslmode' => env('DB_SSLMODE', 'prefer'),
         ],
 

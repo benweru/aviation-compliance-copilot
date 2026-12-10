@@ -1,0 +1,30 @@
+# Keep the image small, and keep secrets and local junk out of it.
+# The regulation PDF under storage/app/regulations is NOT ignored: ingest needs it.
+
+node_modules
+vendor
+.git
+.env
+.env.*
+
+public/build
+public/hot
+
+tests
+docs/screenshots
+
+storage/logs
+storage/app/private
+storage/framework/cache/data
+storage/framework/sessions
+storage/framework/views
+storage/framework/testing
+storage/inertia-devtools
+storage/pail
+
+bootstrap/cache/*.php
+
+.phpunit.cache
+.phpunit.result.cache
+npm-debug.log
+yarn-error.log
