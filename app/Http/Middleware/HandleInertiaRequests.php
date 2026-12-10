@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\LlmGateway;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -39,7 +40,22 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $request->user() ? [
+                    'id' => $request->user()->id,
+                    'name' => $request->user()->name,
+                    'email' => $request->user()->email,
+                    'role' => $request->user()->role->value,
+                    'initials' => $request->user()->initials(),
+                    'is_inspector' => $request->user()->isInspector(),
+                ] : null,
+            ],
+            'ai' => fn () => [
+                'online' => app(LlmGateway::class)->isOnline(),
+                'label' => app(LlmGateway::class)->modeLabel(),
+            ],
+            'flash' => [
+                'success' => fn () => $request->session()->get('success'),
+                'error' => fn () => $request->session()->get('error'),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

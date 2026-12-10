@@ -1,0 +1,149 @@
+<?php
+
+namespace App\Services\Workflow;
+
+use App\Enums\ApplicationStatus;
+use App\Enums\DocumentType;
+use App\Enums\LicenceType;
+use App\Exceptions\InvalidTransition;
+use App\Models\Application;
+use App\Models\ApplicationDocument;
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use InvalidArgumentException;
+
+/**
+ * The only place that changes an application's status. Controllers check
+ * permissions (policies); this class checks the workflow rules.
+ */
+class ApplicationWorkflow
+{
+    /**
+     * @param  array<string, mixed>  $declared  validated form fields
+     * @param  array<string, UploadedFile>  $files  keyed by DocumentType value
+     */
+    public function submit(User $applicant, array $declared, array $files, LicenceType $type = LicenceType::PplA): Application
+    {
+        return DB::transaction(function () use ($applicant, $declared, $files, $type) {
+            $application = Application::create([
+                'reference' => $this->nextReference(),
+                'applicant_id' => $applicant->id,
+                'licence_type' => $type,
+                'status' => ApplicationStatus::Submitted,
+                'declared' => $declared,
+                'submitted_at' => now(),
+            ]);
+
+            foreach ($files as $type => $file) {
+                $this->storeDocument($application, DocumentType::from($type), $file);
+            }
+
+            $application->statusChanges()->create([
+                'from_status' => null,
+                'to_status' => ApplicationStatus::Submitted,
+                'actor_id' => $applicant->id,
+            ]);
+
+            return $application;
+        });
+    }
+
+    public function storeDocument(Application $application, DocumentType $type, UploadedFile $file, ?array $knownFields = null): ApplicationDocument
+    {
+        // Random file name: the user's file name is never used as a path.
+        $path = $file->storeAs(
+            'applications/'.$application->reference,
+            Str::random(32).'.'.$file->guessExtension(),
+            'local',
+        );
+
+        return $application->documents()->create([
+            'type' => $type,
+            'original_name' => mb_substr($file->getClientOriginalName(), 0, 200),
+            'path' => $path,
+            'mime' => $file->getMimeType(),
+            'size' => $file->getSize(),
+            'sha256' => hash_file('sha256', Storage::disk('local')->path($path)),
+            'known_fields' => $knownFields,
+        ]);
+    }
+
+    public function claim(Application $application, User $inspector): Application
+    {
+        return DB::transaction(function () use ($application, $inspector) {
+            $application->forceFill(['inspector_id' => $inspector->id, 'claimed_at' => now()]);
+            $this->transition($application, ApplicationStatus::UnderReview, $inspector);
+
+            return $application;
+        });
+    }
+
+    /**
+     * Claims the oldest waiting application. The row lock means two inspectors
+     * clicking at the same moment can never get the same application.
+     */
+    public function claimNext(User $inspector): ?Application
+    {
+        return DB::transaction(function () use ($inspector) {
+            $next = Application::query()
+                ->where('status', ApplicationStatus::Submitted)
+                ->whereNull('inspector_id')
+                ->orderBy('submitted_at')
+                ->lockForUpdate()
+                ->first();
+
+            return $next ? $this->claim($next, $inspector) : null;
+        });
+    }
+
+    public function decide(Application $application, User $inspector, ApplicationStatus $decision, string $reason): Application
+    {
+        if (! in_array($decision, [ApplicationStatus::Approved, ApplicationStatus::Rejected, ApplicationStatus::InfoRequested], true)) {
+            throw new InvalidArgumentException('A decision must be approve, reject or request more information.');
+        }
+        if (mb_strlen(trim($reason)) < 10) {
+            throw new InvalidArgumentException('A decision needs a reason of at least 10 characters.');
+        }
+
+        return DB::transaction(function () use ($application, $inspector, $decision, $reason) {
+            $application->forceFill([
+                'decision_reason' => trim($reason),
+                'decided_at' => $decision->isFinal() ? now() : null,
+            ]);
+            $this->transition($application, $decision, $inspector, trim($reason));
+
+            return $application;
+        });
+    }
+
+    private function transition(Application $application, ApplicationStatus $to, User $actor, ?string $reason = null): void
+    {
+        $from = $application->status;
+        if (! $from->canTransitionTo($to)) {
+            throw InvalidTransition::between($from, $to);
+        }
+
+        $application->status = $to;
+        $application->save();
+
+        $application->statusChanges()->create([
+            'from_status' => $from,
+            'to_status' => $to,
+            'actor_id' => $actor->id,
+            'reason' => $reason,
+        ]);
+    }
+
+    /** PEL-2026-00001 style: "personnel licensing", year, running number. */
+    private function nextReference(): string
+    {
+        $year = now()->year;
+        $last = Application::where('reference', 'like', "PEL-{$year}-%")->orderByDesc('reference')->value('reference');
+        $number = $last ? ((int) substr($last, -5)) + 1 : 4801;
+
+        return sprintf('PEL-%d-%05d', $year, $number);
+    }
+}

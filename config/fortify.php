@@ -161,8 +161,9 @@ return [
     */
 
     'features' => [
-        Features::registration(),
-        Features::resetPasswords(),
+        // Demo app: accounts are seeded, so self-registration and password reset are off.
+        // Features::registration(),
+        // Features::resetPasswords(),
         Features::emailVerification(),
         Features::twoFactorAuthentication([
             'confirm' => true,

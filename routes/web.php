@@ -1,11 +1,42 @@
 <?php
 
+use App\Http\Controllers\ApplicationController;
+use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\QueueController;
+use App\Http\Controllers\RegulationController;
+use App\Http\Controllers\ReviewController;
+use App\Models\Application;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
-
+/*
+| Every route below needs a signed-in user ("auth" middleware). Each controller
+| action then asks ApplicationPolicy whether this user may do this thing.
+*/
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('/', HomeController::class)->name('home');
+    Route::get('dashboard', HomeController::class)->name('dashboard');
+
+    // Applicant side
+    Route::get('applications', [ApplicationController::class, 'index'])->name('applications.index');
+    Route::get('applications/create', [ApplicationController::class, 'create'])->name('applications.create');
+    Route::post('applications', [ApplicationController::class, 'store'])->middleware('throttle:10,1')->name('applications.store');
+    Route::get('applications/{application}', [ApplicationController::class, 'show'])->name('applications.show');
+
+    // Inspector side
+    Route::get('queue', [QueueController::class, 'index'])->name('queue.index');
+    Route::post('queue/claim-next', [QueueController::class, 'claimNext'])->middleware('throttle:30,1')->name('queue.claim-next');
+    Route::get('review/{application}', [ReviewController::class, 'show'])->name('review.show');
+    Route::post('review/{application}/claim', [ReviewController::class, 'claim'])->middleware('throttle:30,1')->name('review.claim');
+    Route::post('review/{application}/decision', [ReviewController::class, 'decide'])->middleware('throttle:30,1')->name('review.decide');
+    Route::post('review/{application}/check', [ReviewController::class, 'check'])->middleware('throttle:10,1')->name('review.check');
+
+    Route::get('documents/{document}', [DocumentController::class, 'show'])->name('documents.show');
+    Route::get('regulations', [RegulationController::class, 'index'])->name('regulations.index');
+
+    // Phase 2 placeholders
+    Route::inertia('audit', 'audit/index')->middleware('can:viewAny,'.Application::class)->name('audit.index');
+    Route::inertia('evaluation', 'evaluation/index')->middleware('can:viewAny,'.Application::class)->name('evaluation.index');
 });
 
 require __DIR__.'/settings.php';

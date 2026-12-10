@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Http\Presenters;
+
+use App\Models\Application;
+use App\Services\Compliance\NameMatcher;
+use App\Services\Compliance\RuleChecks;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
+
+/** Builds the "Extracted fields" and "Logbook" tabs of the review workspace. */
+class ReviewPresenter
+{
+    private const LOW_CONFIDENCE = 0.8;
+
+    public static function fields(Application $application): array
+    {
+        $declared = $application->declared;
+        $doc = fn (string $type) => $application->extraction[$type] ?? null;
+        $medical = $doc('medical_certificate');
+        $logbook = $doc('logbook');
+        $identity = $doc('identity_document');
+
+        $rows = [
+            self::row('Full name (medical)', $medical, 'holder_name', $declared['full_name'] ?? null, 'name'),
+            self::row('Full name (logbook)', $logbook, 'holder_name', $declared['full_name'] ?? null, 'name'),
+            self::row('Date of birth', $medical, 'date_of_birth', $declared['date_of_birth'] ?? null, 'date'),
+            self::row('Medical class', $medical, 'medical_class', $declared['medical_class'] ?? null, 'class'),
+            self::row('Medical valid until', $medical, 'valid_until', 'Valid on '.$application->submitted_at->format('j M Y'), 'expiry', $application->submitted_at),
+            self::row('Total flight time', $logbook, 'total_hours', $declared['declared_total_hours'] ?? null, 'hours'),
+            self::row('Pilot in command', $logbook, 'pic_hours', $declared['declared_pic_hours'] ?? null, 'hours'),
+            self::row('Solo', $logbook, 'solo_hours', $declared['declared_solo_hours'] ?? null, 'hours'),
+            self::row('Solo cross-country', $logbook, 'cross_country_hours', $declared['declared_cross_country_hours'] ?? null, 'hours'),
+        ];
+        if ($identity) {
+            $rows[] = self::row('National ID', $identity, 'id_number', $declared['national_id'] ?? null, 'text');
+        }
+
+        return array_values(array_filter($rows));
+    }
+
+    public static function logbook(Application $application): ?array
+    {
+        $fields = $application->extraction['logbook']['fields'] ?? null;
+        if (! $fields) {
+            return null;
+        }
+        $declared = (float) ($application->declared['declared_total_hours'] ?? 0);
+        $total = isset($fields['total_hours']) ? (float) $fields['total_hours'] : null;
+
+        return [
+            'pic_hours' => $fields['pic_hours'] ?? null,
+            'solo_hours' => $fields['solo_hours'] ?? null,
+            'cross_country_hours' => $fields['cross_country_hours'] ?? null,
+            'total_hours' => $total,
+            'declared_hours' => $declared,
+            'minimum_hours' => RuleChecks::MIN_TOTAL_HOURS,
+            'mismatch' => $total !== null && abs($total - $declared) > 0.5,
+            'below_minimum' => $total !== null && $total < RuleChecks::MIN_TOTAL_HOURS,
+            'mode' => $application->extraction['logbook']['mode'] ?? null,
+        ];
+    }
+
+    private static function row(string $label, ?array $document, string $key, mixed $declared, string $kind, ?CarbonInterface $submitted = null): ?array
+    {
+        if ($document === null) {
+            return null;
+        }
+        $value = $document['fields'][$key] ?? null;
+        $confidence = $document['confidence'] ?? null;
+
+        [$status, $note] = match (true) {
+            $value === null => ['missing', 'Could not be read'],
+            $kind === 'name' && $declared !== null => match (NameMatcher::compare((string) $declared, (string) $value)) {
+                NameMatcher::SAME => ['match', null],
+                NameMatcher::INITIALS => ['low', 'Uses an initial'],
+                default => ['mismatch', 'Does not match the form'],
+            },
+            $kind === 'date' && $declared !== null => Carbon::parse($value)->isSameDay(Carbon::parse($declared)) ? ['match', null] : ['mismatch', 'Does not match the form'],
+            $kind === 'class' => (int) $value <= 2 ? ['match', null] : ['mismatch', 'PPL needs Class 2'],
+            $kind === 'expiry' => Carbon::parse($value)->gte($submitted->copy()->startOfDay()) ? ['match', null] : ['mismatch', 'Expired before application'],
+            $kind === 'hours' && $declared !== null => abs((float) $value - (float) $declared) <= 0.5 ? ['match', null] : ['mismatch', 'Does not match logbook'],
+            default => [$declared === null || (string) $value === (string) $declared ? 'match' : 'mismatch', null],
+        };
+
+        if ($status === 'match' && $confidence !== null && $confidence < self::LOW_CONFIDENCE) {
+            $status = 'low';
+            $note = round($confidence * 100).'% confidence';
+        }
+
+        return [
+            'label' => $label,
+            'extracted' => self::format($value, $kind),
+            'declared' => self::format($declared, $kind),
+            'status' => $status,
+            'note' => $note,
+            'mode' => $document['mode'] ?? null,
+        ];
+    }
+
+    private static function format(mixed $value, string $kind): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return match ($kind) {
+            'date', 'expiry' => rescue(fn () => Carbon::parse($value)->format('j M Y'), (string) $value, false),
+            'hours' => rtrim(rtrim(number_format((float) $value, 1), '0'), '.').' h',
+            'class' => 'Class '.$value,
+            default => (string) $value,
+        };
+    }
+}
