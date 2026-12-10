@@ -10,6 +10,8 @@ return [
         'timeout' => (int) env('AVCO_LLM_TIMEOUT', 60),
         // Force rule-checks-only mode even when a key is present (tests, demos without network).
         'offline' => (bool) env('AVCO_AI_OFFLINE', false),
+        // Seconds to wait between seeded applications when AI is live (free API tiers are rate-limited).
+        'seed_pause' => (int) env('AVCO_SEED_PAUSE', 0),
     ],
 
     'regulations' => [

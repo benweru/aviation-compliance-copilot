@@ -8,6 +8,7 @@ use App\Models\Application;
 use App\Models\User;
 use App\Services\Compliance\ComplianceCheck;
 use App\Services\Demo\SyntheticDocumentFactory;
+use App\Services\LlmGateway;
 use App\Services\Workflow\ApplicationWorkflow;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
@@ -22,7 +23,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class DemoApplicationsSeeder extends Seeder
 {
-    public function run(ApplicationWorkflow $workflow, SyntheticDocumentFactory $docs, ComplianceCheck $check): void
+    public function run(ApplicationWorkflow $workflow, SyntheticDocumentFactory $docs, ComplianceCheck $check, LlmGateway $gateway): void
     {
         $brian = User::where('email', 'applicant@avco.test')->firstOrFail();
         $faith = User::where('email', 'applicant2@avco.test')->firstOrFail();
@@ -75,6 +76,10 @@ class DemoApplicationsSeeder extends Seeder
             }
 
             $check->run($application->fresh());
+
+            if ($gateway->isOnline() && config('avco.llm.seed_pause') > 0) {
+                sleep(config('avco.llm.seed_pause'));
+            }
         }
     }
 
