@@ -74,6 +74,12 @@ class ApplicationWorkflow
     public function claim(Application $application, User $inspector): Application
     {
         return DB::transaction(function () use ($application, $inspector) {
+            $this->lockInto($application);
+
+            if ($application->inspector_id !== null && (int) $application->inspector_id !== (int) $inspector->id) {
+                throw InvalidTransition::between($application->status, ApplicationStatus::UnderReview);
+            }
+
             $application->forceFill(['inspector_id' => $inspector->id, 'claimed_at' => now()]);
             $this->transition($application, ApplicationStatus::UnderReview, $inspector);
 
@@ -84,6 +90,8 @@ class ApplicationWorkflow
     /**
      * Claims the oldest waiting application. The row lock means two inspectors
      * clicking at the same moment can never get the same application.
+     * Nested claim() opens a savepoint; the SELECT … FOR UPDATE still holds
+     * until this outer transaction commits.
      */
     public function claimNext(User $inspector): ?Application
     {
@@ -109,6 +117,8 @@ class ApplicationWorkflow
         }
 
         return DB::transaction(function () use ($application, $inspector, $decision, $reason) {
+            $this->lockInto($application);
+
             $application->forceFill([
                 'decision_reason' => trim($reason),
                 'decided_at' => $decision->isFinal() ? now() : null,
@@ -137,10 +147,20 @@ class ApplicationWorkflow
         ]);
     }
 
-    /** PEL-2026-00001 style: "personnel licensing", year, running number. */
+    /** Copy the locked row onto the caller's model so stale in-memory status cannot win. */
+    private function lockInto(Application $application): void
+    {
+        $locked = Application::query()->whereKey($application->id)->lockForUpdate()->firstOrFail();
+        $application->setRawAttributes($locked->getAttributes());
+        $application->syncOriginal();
+    }
+
+    /** Demo seeds start at 4801, not file 00001. Year lock stops two submits sharing a number. */
     private function nextReference(): string
     {
         $year = now()->year;
+        DB::select('select pg_advisory_xact_lock(?)', [$year]);
+
         $last = Application::where('reference', 'like', "PEL-{$year}-%")->orderByDesc('reference')->value('reference');
         $number = $last ? ((int) substr($last, -5)) + 1 : 4801;
 

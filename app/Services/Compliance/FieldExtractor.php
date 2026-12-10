@@ -8,6 +8,7 @@ use App\Models\ApplicationDocument;
 use App\Services\LlmGateway;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Ai\Files\Document;
 use Laravel\Ai\Files\Image;
@@ -75,6 +76,10 @@ class FieldExtractor
     private function extractWithAi(ApplicationDocument $document, array $fields): ?array
     {
         if (! $this->gateway->isOnline()) {
+            return null;
+        }
+
+        if (! Storage::disk('local')->exists($document->path)) {
             return null;
         }
 

@@ -94,12 +94,21 @@ class ComplianceCheck
         $allowedRefs = $clauses->pluck('clause_ref')->all();
 
         $clauseBlock = $clauses->map(fn ($c) => "[{$c->clause_ref}] {$c->heading}\n{$c->text}")->implode("\n\n");
-        $facts = json_encode([
-            'declared' => $application->declared,
-            'extracted_from_documents' => collect($application->extraction)->map(fn ($d) => $d['fields'] ?? [])->all(),
-            'submitted_at' => $application->submitted_at->toDateString(),
-        ], JSON_PRETTY_PRINT);
-        $ruleList = collect($ruleFindings)->map(fn ($f) => "- {$f['title']} ({$f['clause_ref']})")->implode("\n") ?: '- none';
+        // Escape untrusted facts/rules so a value cannot close the XML-like fences.
+        $facts = str_replace(
+            ['<', '>'],
+            ['&lt;', '&gt;'],
+            json_encode([
+                'declared' => $application->declared,
+                'extracted_from_documents' => collect($application->extraction)->map(fn ($d) => $d['fields'] ?? [])->all(),
+                'submitted_at' => $application->submitted_at->toDateString(),
+            ], JSON_PRETTY_PRINT) ?: '{}',
+        );
+        $ruleList = str_replace(
+            ['<', '>'],
+            ['&lt;', '&gt;'],
+            collect($ruleFindings)->map(fn ($f) => "- {$f['title']} ({$f['clause_ref']})")->implode("\n") ?: '- none',
+        );
 
         $prompt = "<clauses>\n{$clauseBlock}\n</clauses>\n\n<rule_findings>\n{$ruleList}\n</rule_findings>\n\n<application_data>\n{$facts}\n</application_data>";
 

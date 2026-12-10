@@ -169,4 +169,73 @@ class WorkflowTest extends TestCase
         $this->assertTrue(ApplicationStatus::Approved->isFinal());
         $this->assertTrue(ApplicationStatus::Rejected->isFinal());
     }
+
+    public function test_a_stale_claim_cannot_steal_an_application_from_another_inspector(): void
+    {
+        $application = $this->submitApplication();
+        $stale = $application->fresh();
+        $inspectorA = User::factory()->inspector()->create();
+        $inspectorB = User::factory()->inspector()->create();
+        $workflow = app(ApplicationWorkflow::class);
+
+        $workflow->claim($application, $inspectorA);
+
+        try {
+            $workflow->claim($stale, $inspectorB);
+            $this->fail('A stale claim should not overwrite the inspector.');
+        } catch (InvalidTransition) {
+            // expected
+        }
+
+        $fresh = $application->fresh();
+        $this->assertSame($inspectorA->id, $fresh->inspector_id);
+        $this->assertSame(ApplicationStatus::UnderReview, $fresh->status);
+        $this->assertSame(1, $fresh->statusChanges()->where('to_status', ApplicationStatus::UnderReview)->count());
+    }
+
+    public function test_a_stale_decide_cannot_overwrite_a_recorded_decision(): void
+    {
+        $application = $this->submitApplication();
+        $inspectorA = User::factory()->inspector()->create();
+        $inspectorB = User::factory()->inspector()->create();
+        $workflow = app(ApplicationWorkflow::class);
+        $workflow->claim($application, $inspectorA);
+
+        $stale = $application->fresh();
+        $workflow->decide($application, $inspectorA, ApplicationStatus::Approved, 'All PPL(A) requirements are met.');
+
+        try {
+            $workflow->decide($stale, $inspectorB, ApplicationStatus::Rejected, 'Trying to overwrite a closed decision.');
+            $this->fail('A stale decide should not overwrite the decision.');
+        } catch (InvalidTransition) {
+            // expected
+        }
+
+        $fresh = $application->fresh();
+        $this->assertSame(ApplicationStatus::Approved, $fresh->status);
+        $this->assertSame($inspectorA->id, $fresh->inspector_id);
+        $this->assertSame(1, $fresh->statusChanges()->whereIn('to_status', [
+            ApplicationStatus::Approved,
+            ApplicationStatus::Rejected,
+            ApplicationStatus::InfoRequested,
+        ])->count());
+    }
+
+    public function test_submit_assigns_sequential_pel_reference_numbers(): void
+    {
+        $applicant = User::factory()->applicant()->create();
+        $workflow = app(ApplicationWorkflow::class);
+
+        $first = $workflow->submit($applicant, $this->validDeclared(), []);
+        $second = $workflow->submit($applicant, $this->validDeclared(), []);
+
+        $year = now()->year;
+        $this->assertMatchesRegularExpression('/\APEL-'.$year.'-\d{5}\z/', $first->reference);
+        $this->assertMatchesRegularExpression('/\APEL-'.$year.'-\d{5}\z/', $second->reference);
+        $this->assertNotSame($first->reference, $second->reference);
+        $this->assertSame(
+            ((int) substr($first->reference, -5)) + 1,
+            (int) substr($second->reference, -5),
+        );
+    }
 }

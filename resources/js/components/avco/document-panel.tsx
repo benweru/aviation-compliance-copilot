@@ -15,6 +15,7 @@ export function DocumentPanel({ documents }: { documents: DocumentItem[] }) {
     const [open, setOpen] = useState(true);
     const [index, setIndex] = useState(0);
     const [zoom, setZoom] = useState(100);
+    const [imageMissing, setImageMissing] = useState(false);
     const current = documents[index];
 
     if (!open) {
@@ -82,7 +83,10 @@ export function DocumentPanel({ documents }: { documents: DocumentItem[] }) {
                             <button
                                 key={doc.id}
                                 type="button"
-                                onClick={() => setIndex(i)}
+                                onClick={() => {
+                                    setIndex(i);
+                                    setImageMissing(false);
+                                }}
                                 className="flex flex-col items-center gap-1"
                             >
                                 <span
@@ -115,12 +119,21 @@ export function DocumentPanel({ documents }: { documents: DocumentItem[] }) {
                     <div className="flex flex-1 items-start justify-center overflow-auto px-4 pb-6">
                         {current &&
                             (current.is_image ? (
-                                <img
-                                    src={current.url}
-                                    alt={current.label}
-                                    style={{ width: `${(zoom / 100) * 380}px` }}
-                                    className="max-w-none rounded-sm shadow-[0_4px_16px_rgba(33,41,52,0.12)]"
-                                />
+                                imageMissing ? (
+                                    <p className="pt-16 text-[14px] text-muted-foreground">
+                                        This file is not on the server
+                                    </p>
+                                ) : (
+                                    <img
+                                        src={current.url}
+                                        alt={current.label}
+                                        style={{
+                                            width: `${(zoom / 100) * 380}px`,
+                                        }}
+                                        className="max-w-none rounded-sm shadow-[0_4px_16px_rgba(33,41,52,0.12)]"
+                                        onError={() => setImageMissing(true)}
+                                    />
+                                )
                             ) : (
                                 <iframe
                                     src={current.url}

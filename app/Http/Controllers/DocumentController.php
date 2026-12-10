@@ -14,6 +14,10 @@ class DocumentController extends Controller
     {
         Gate::authorize('view', $document->application);
 
+        if (! Storage::disk('local')->exists($document->path)) {
+            abort(404);
+        }
+
         return Storage::disk('local')->response($document->path, $document->original_name, [
             'Content-Type' => $document->mime,
             'X-Content-Type-Options' => 'nosniff',

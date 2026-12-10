@@ -49,6 +49,10 @@ services:
         sync: false
       - key: AVCO_LLM_PROVIDER
         value: gemini
+      - key: AVCO_TEXT_MODEL
+        value: gemini-3.1-flash-lite
+      - key: AVCO_AI_OFFLINE
+        value: "false"
       - key: AVCO_SEED_DEMO
         value: "true"
       - key: AVCO_SHOW_DEMO_LOGINS

@@ -39,7 +39,7 @@ fi
 
 # The seeder updates the four demo accounts and deletes then recreates the
 # demo applications. Skip it once any user exists, so a restart does not
-# wipe an in-progress demo. The container disk is ephemeral: see DEPLOY.md.
+# wipe an in-progress demo. The container disk is ephemeral: see docs/DEPLOY.md.
 if [ "${AVCO_SEED_DEMO:-false}" = "true" ]; then
     user_count="$(php artisan tinker --execute 'echo (int) App\Models\User::query()->count();')" || exit 1
     user_count="$(printf '%s' "$user_count" | tr -cd '0-9')"
@@ -53,6 +53,9 @@ if [ "${AVCO_SEED_DEMO:-false}" = "true" ]; then
     else
         echo "Users already exist (${user_count}). Skipping the demo seed."
     fi
+
+    # Render wipes the disk on restart; DB rows remain. Redraw missing PNGs.
+    php artisan avco:restore-demo-files
 fi
 
 echo "Starting FrankenPHP on port ${PORT:-10000}."

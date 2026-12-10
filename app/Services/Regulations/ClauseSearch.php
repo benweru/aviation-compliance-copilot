@@ -5,7 +5,9 @@ namespace App\Services\Regulations;
 use App\Models\Clause;
 use App\Services\LlmGateway;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use Pgvector\Laravel\Vector;
+use Throwable;
 
 /**
  * Hybrid search over regulation clauses:
@@ -95,16 +97,22 @@ class ClauseSearch
             return [];
         }
 
-        $vector = $this->gateway->embed([$query])[0] ?? null;
-        if ($vector === null) {
+        try {
+            $vector = $this->gateway->embed([$query])[0] ?? null;
+            if ($vector === null) {
+                return [];
+            }
+
+            return Clause::query()
+                ->whereNotNull('embedding')
+                ->orderByRaw('embedding <=> ?', [new Vector($vector)])
+                ->limit($limit)
+                ->pluck('id')
+                ->all();
+        } catch (Throwable $e) {
+            Log::warning('AvCo vector search failed', ['error' => $e->getMessage()]);
+
             return [];
         }
-
-        return Clause::query()
-            ->whereNotNull('embedding')
-            ->orderByRaw('embedding <=> ?', [new Vector($vector)])
-            ->limit($limit)
-            ->pluck('id')
-            ->all();
     }
 }
