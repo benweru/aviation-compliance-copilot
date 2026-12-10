@@ -24,13 +24,15 @@ class ReviewController extends Controller
         Gate::authorize('viewAny', Application::class);
         Gate::authorize('view', $application);
 
-        $application->load(['documents', 'inspector', 'statusChanges.actor', 'latestFindings.clause']);
+        $application->load(['documents', 'inspector', 'statusChanges.actor']);
+        // Not eager-loaded: the relation needs this application's last_check_run_id.
+        $findings = $application->latestFindings()->with('clause')->get();
         $user = $request->user();
 
         return Inertia::render('review/show', [
             'application' => ApplicationPresenter::summary($application),
             'documents' => $application->documents->map(fn ($d) => ApplicationPresenter::document($d)),
-            'findings' => $application->latestFindings
+            'findings' => $findings
                 ->sortBy(fn ($f) => array_search($f->severity->value, ['blocking', 'major', 'minor', 'info']))
                 ->values()
                 ->map(fn ($f) => ApplicationPresenter::finding($f)),

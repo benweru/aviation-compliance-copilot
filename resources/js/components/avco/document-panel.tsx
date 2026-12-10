@@ -1,9 +1,12 @@
-import { FileText, Minus, PanelLeftClose, PanelLeftOpen, Plus } from 'lucide-react';
-import { useState } from 'react';
 import {
-    Collapsible,
-    CollapsibleContent,
-} from '@/components/ui/collapsible';
+    FileText,
+    Minus,
+    PanelLeftClose,
+    PanelLeftOpen,
+    Plus,
+} from 'lucide-react';
+import { useState } from 'react';
+import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';
 import type { DocumentItem } from '@/types/avco';
 
@@ -16,7 +19,7 @@ export function DocumentPanel({ documents }: { documents: DocumentItem[] }) {
 
     if (!open) {
         return (
-            <section className="flex w-14 shrink-0 flex-col items-center gap-3 rounded-xl bg-muted pt-4">
+            <section className="flex h-full min-h-0 w-14 shrink-0 flex-col items-center gap-3 rounded-xl bg-muted pt-4">
                 <button
                     type="button"
                     onClick={() => setOpen(true)}
@@ -32,7 +35,7 @@ export function DocumentPanel({ documents }: { documents: DocumentItem[] }) {
 
     return (
         <Collapsible open={open} onOpenChange={setOpen} asChild>
-            <section className="flex w-[552px] shrink-0 flex-col rounded-xl bg-muted">
+            <section className="flex h-full min-h-0 w-[552px] shrink-0 flex-col overflow-hidden rounded-xl bg-muted">
                 <div className="flex h-14 items-center justify-between px-4">
                     <div className="flex items-center gap-2 text-[14px] font-medium">
                         <FileText className="size-4" />
@@ -56,7 +59,9 @@ export function DocumentPanel({ documents }: { documents: DocumentItem[] }) {
                         <button
                             type="button"
                             className="rounded-lg p-2 hover:bg-accent"
-                            onClick={() => setZoom((z) => Math.min(200, z + 25))}
+                            onClick={() =>
+                                setZoom((z) => Math.min(200, z + 25))
+                            }
                             aria-label="Zoom in"
                         >
                             <Plus className="size-4" />
@@ -88,13 +93,18 @@ export function DocumentPanel({ documents }: { documents: DocumentItem[] }) {
                                     )}
                                 >
                                     {Array.from({ length: 6 }).map((_, n) => (
-                                        <span key={n} className="h-0.5 bg-[#D5D9DF]" />
+                                        <span
+                                            key={n}
+                                            className="h-0.5 bg-[#D5D9DF]"
+                                        />
                                     ))}
                                 </span>
                                 <span
                                     className={cn(
                                         'text-[12px]',
-                                        i === index ? 'font-medium' : 'text-muted-foreground',
+                                        i === index
+                                            ? 'font-medium'
+                                            : 'text-muted-foreground',
                                     )}
                                 >
                                     {doc.short_label}
