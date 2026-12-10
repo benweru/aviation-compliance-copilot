@@ -13,4 +13,10 @@ abstract class TestCase extends BaseTestCase
             $this->markTestSkipped($message ?? "Fortify feature [{$feature}] is not enabled.");
         }
     }
+
+    /** Parse the real regulations PDF into clauses, without calling the AI. */
+    protected function ingestRegulations(): void
+    {
+        $this->artisan('avco:ingest-regulations', ['--no-embed' => true])->assertSuccessful();
+    }
 }

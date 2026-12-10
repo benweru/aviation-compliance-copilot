@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -33,7 +34,29 @@ class UserFactory extends Factory
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
+            'role' => Role::Applicant,
         ];
+    }
+
+    public function applicant(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => Role::Applicant,
+        ]);
+    }
+
+    public function inspector(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => Role::Inspector,
+        ]);
+    }
+
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => Role::Admin,
+        ]);
     }
 
     /**
