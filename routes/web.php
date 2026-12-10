@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\EvaluationController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\QueueController;
 use App\Http\Controllers\RegulationController;
@@ -37,7 +38,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Phase 2 placeholders
     Route::inertia('audit', 'audit/index')->middleware('can:viewAny,'.Application::class)->name('audit.index');
-    Route::inertia('evaluation', 'evaluation/index')->middleware('can:viewAny,'.Application::class)->name('evaluation.index');
+
+    // Evaluation
+    Route::get('evaluation', [EvaluationController::class, 'index'])
+        ->middleware('can:viewAny,'.Application::class)
+        ->name('evaluation.index');
+    Route::post('evaluation/runs', [EvaluationController::class, 'store'])
+        ->middleware(['can:viewAny,'.Application::class, 'throttle:3,1'])
+        ->name('evaluation.store');
 });
 
 require __DIR__.'/settings.php';

@@ -1,0 +1,130 @@
+<?php
+
+namespace App\Services\Evaluation;
+
+use App\Enums\DocumentType;
+use App\Models\User;
+use App\Services\Compliance\ComplianceCheck;
+use App\Services\LlmGateway;
+use App\Services\Workflow\ApplicationWorkflow;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * Runs every case in the PPL(A) evaluation dataset inside a rolled-back
+ * transaction so no synthetic rows or files are left behind.
+ */
+class EvaluationRunner
+{
+    /** Minimal valid 1x1 transparent PNG. */
+    private const ONE_PIXEL_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+    public function __construct(
+        private ApplicationWorkflow $workflow,
+        private ComplianceCheck $check,
+        private LlmGateway $gateway,
+    ) {}
+
+    /** @return list<array<string, mixed>> */
+    public static function cases(): array
+    {
+        return require database_path('evals/ppl_a_cases.php');
+    }
+
+    /**
+     * @return array{
+     *     mode: string,
+     *     results: list<array{
+     *         id: string,
+     *         injection: bool,
+     *         expected: list<array{code: string, clause_ref: string}>,
+     *         produced: list<array{code: ?string, clause_ref: ?string, verified: bool}>,
+     *         status_before: string,
+     *         status_after: string,
+     *     }>,
+     * }
+     */
+    public function run(): array
+    {
+        $previousOffline = config('avco.llm.offline');
+        config(['avco.llm.offline' => true]);
+
+        $results = [];
+
+        try {
+            $mode = $this->gateway->isOnline() ? 'live' : 'offline';
+
+            foreach (self::cases() as $case) {
+                $results[] = $this->runCase($case);
+            }
+
+            return [
+                'mode' => $mode,
+                'results' => $results,
+            ];
+        } finally {
+            config(['avco.llm.offline' => $previousOffline]);
+            Carbon::setTestNow();
+        }
+    }
+
+    /** @param  array<string, mixed>  $case */
+    private function runCase(array $case): array
+    {
+        // Save transaction depth so rollback never drops RefreshDatabase's outer transaction.
+        $level = DB::transactionLevel();
+        $storageDir = null;
+
+        try {
+            DB::beginTransaction();
+
+            $applicant = User::factory()->applicant()->create();
+            Carbon::setTestNow(Carbon::parse($case['submitted_at']));
+
+            $application = $this->workflow->submit($applicant, $case['declared'], []);
+            $storageDir = 'applications/'.$application->reference;
+
+            $pngBytes = base64_decode(self::ONE_PIXEL_PNG);
+            foreach ($case['documents'] as $type => $knownFields) {
+                $file = UploadedFile::fake()->createWithContent("{$type}.png", $pngBytes);
+                $this->workflow->storeDocument($application, DocumentType::from($type), $file, $knownFields);
+            }
+
+            $statusBefore = $application->status->value;
+            $this->check->run($application->fresh());
+
+            $fresh = $application->fresh();
+            $statusAfter = $fresh->status->value;
+
+            $produced = $fresh->latestFindings()->get()
+                ->map(fn ($finding) => [
+                    'code' => $finding->rule_code,
+                    'clause_ref' => $finding->clause_ref,
+                    'verified' => (bool) $finding->verified,
+                ])
+                ->values()
+                ->all();
+
+            return [
+                'id' => $case['id'],
+                'injection' => (bool) ($case['injection'] ?? false),
+                'expected' => $case['expected'],
+                'produced' => $produced,
+                'status_before' => $statusBefore,
+                'status_after' => $statusAfter,
+            ];
+        } finally {
+            while (DB::transactionLevel() > $level) {
+                DB::rollBack();
+            }
+
+            Carbon::setTestNow();
+
+            if ($storageDir !== null) {
+                Storage::disk('local')->deleteDirectory($storageDir);
+            }
+        }
+    }
+}
