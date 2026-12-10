@@ -39,7 +39,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Audit trail
     Route::get('audit', [AuditController::class, 'index'])
-        ->middleware('can:viewAny,'.Application::class)
+        ->middleware('can:viewAudit')
         ->name('audit.index');
 
     // Evaluation

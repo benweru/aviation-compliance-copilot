@@ -180,7 +180,7 @@ class ApplicationWorkflow
             return $application;
         });
 
-        RunComplianceCheck::dispatch($application->id);
+        RunComplianceCheck::dispatch($application->id)->afterCommit()->afterResponse();
 
         return $application;
     }

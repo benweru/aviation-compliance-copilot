@@ -4,6 +4,7 @@ namespace App\Services\Compliance;
 
 use App\Enums\FindingSeverity;
 use App\Models\Application;
+use App\Services\Audit\AuditLog;
 use App\Services\LlmGateway;
 use App\Services\Regulations\ClauseSearch;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -38,6 +39,7 @@ class ComplianceCheck
         private ClauseSearch $search,
         private CitationVerifier $verifier,
         private LlmGateway $gateway,
+        private AuditLog $audit,
     ) {}
 
     /** @return array{run_id:string, ai_mode:string, findings:int, dropped_citations:int} */
@@ -79,6 +81,11 @@ class ComplianceCheck
                 $application->findings()->create([...$finding, 'check_run_id' => $runId]);
             }
             $application->update(['last_check_run_id' => $runId, 'checked_at' => now(), 'ai_mode' => $aiMode]);
+
+            $this->audit->record('check.completed', null, $application, [
+                'reference' => $application->reference,
+                'check_run_id' => $runId,
+            ]);
         });
 
         return ['run_id' => $runId, 'ai_mode' => $aiMode, 'findings' => count($findings), 'dropped_citations' => $dropped];

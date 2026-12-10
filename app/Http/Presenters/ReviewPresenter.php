@@ -107,7 +107,7 @@ class ReviewPresenter
         }
 
         return match ($kind) {
-            'date', 'expiry' => rescue(fn () => Carbon::parse($value)->format('j M Y'), (string) $value, false),
+            'date', 'expiry' => self::carbon($value)?->format('j M Y') ?? (string) $value,
             'hours' => rtrim(rtrim(number_format((float) $value, 1), '0'), '.').' h',
             'class' => 'Class '.$value,
             default => (string) $value,
@@ -121,6 +121,14 @@ class ReviewPresenter
             return null;
         }
 
-        return rescue(fn () => Carbon::parse($value), null, false);
+        if ($value instanceof \DateTimeInterface) {
+            return Carbon::instance($value);
+        }
+
+        if (! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return null;
+        }
+
+        return rescue(fn () => Carbon::createFromFormat('Y-m-d', $value), null, false);
     }
 }

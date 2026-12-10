@@ -7,9 +7,11 @@ use App\Exceptions\InvalidTransition;
 use App\Jobs\RunComplianceCheck;
 use App\Models\Application;
 use App\Models\User;
+use App\Services\Compliance\ComplianceCheck;
 use App\Services\Workflow\ApplicationWorkflow;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
+use RuntimeException;
 use InvalidArgumentException;
 use Tests\Concerns\CreatesApplications;
 use Tests\TestCase;
@@ -240,6 +242,25 @@ class WorkflowTest extends TestCase
             ((int) substr($first->reference, -5)) + 1,
             (int) substr($second->reference, -5),
         );
+    }
+
+    public function test_resubmit_redirects_when_the_sync_recheck_throws(): void
+    {
+        config(['queue.default' => 'sync']);
+
+        $this->mock(ComplianceCheck::class, function ($mock) {
+            $mock->shouldReceive('run')->andThrow(new RuntimeException('check unavailable'));
+        });
+
+        [$application] = $this->requestInformation();
+
+        $this->actingAs($application->applicant)
+            ->post(route('applications.resubmit', $application), [
+                'note' => 'The solo cross-country hours were 6.2 on the attached page.',
+            ])
+            ->assertRedirect(route('applications.show', $application));
+
+        $this->assertSame(ApplicationStatus::Submitted, $application->fresh()->status);
     }
 
     public function test_an_applicant_resubmits_after_information_is_requested(): void

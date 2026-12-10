@@ -52,6 +52,7 @@ class EvaluationRunner
      */
     public function run(): array
     {
+        $previousTestNow = Carbon::getTestNow();
         $previousOffline = config('avco.llm.offline');
         $previousRoot = config('filesystems.disks.local.root');
 
@@ -81,7 +82,7 @@ class EvaluationRunner
             config(['avco.llm.offline' => $previousOffline, 'filesystems.disks.local.root' => $previousRoot]);
             Storage::forgetDisk('local');
             File::deleteDirectory($evalRoot);
-            Carbon::setTestNow();
+            Carbon::setTestNow($previousTestNow);
         }
     }
 
@@ -90,6 +91,7 @@ class EvaluationRunner
     {
         // Save transaction depth so rollback never drops RefreshDatabase's outer transaction.
         $level = DB::transactionLevel();
+        $previousTestNow = Carbon::getTestNow();
 
         try {
             DB::beginTransaction();
@@ -139,7 +141,7 @@ class EvaluationRunner
                 DB::rollBack();
             }
 
-            Carbon::setTestNow();
+            Carbon::setTestNow($previousTestNow);
         }
     }
 }

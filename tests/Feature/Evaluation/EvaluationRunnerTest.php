@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Evaluation\EvaluationRunner;
 use App\Services\Evaluation\EvaluationScorer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -21,6 +22,19 @@ class EvaluationRunnerTest extends TestCase
         parent::setUp();
 
         $this->ingestRegulations();
+    }
+
+    public function test_run_restores_the_callers_carbon_test_now(): void
+    {
+        $frozen = Carbon::parse('2019-06-15 12:00:00', 'UTC');
+        Carbon::setTestNow($frozen);
+
+        try {
+            app(EvaluationRunner::class)->run();
+            $this->assertTrue(Carbon::getTestNow()->equalTo($frozen));
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     public function test_eval_files_use_their_own_folder_and_the_real_disk_is_restored(): void

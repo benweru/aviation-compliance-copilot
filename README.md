@@ -1,91 +1,97 @@
-# AvCo: Aviation Compliance Co-pilot
+<div align="center">
 
-An inspector's co-pilot for a civil aviation authority. It reads a personnel-licensing regulation, checks a Private Pilot Licence (Aeroplane) application, and cites the clause. The inspector records every decision.
+# AvCo · Aviation Compliance Co-pilot
 
-> **Synthetic data only.** No real applicant or client data is in this demo. Seabury does not put client data into AI tools. AvCo can run with the key unset: rule checks only, no model call.
+**AI-assisted pilot licence review, grounded in Kenya's civil aviation regulations, with every finding cited to the clause it relies on.**
 
-## Built
+![Laravel](https://img.shields.io/badge/Laravel_13-FF2D20?logo=laravel&logoColor=white)
+![PHP](https://img.shields.io/badge/PHP_8.4-777BB4?logo=php&logoColor=white)
+![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL_17_+_pgvector-4169E1?logo=postgresql&logoColor=white)
+![Gemini](https://img.shields.io/badge/Gemini-8E75B2?logo=googlegemini&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-116_passing-2ea44f)
 
-- Regulation ingest and search
-- Submit, queue, claim, and decide for PPL(A) only (`LicenceType` has one case, `PplA`)
-- Rule checks that do not call a model
-- Optional AI findings that cannot change status and cannot be saved as blocking
-- Citation check
-- Review screen
-- Private document download
-- Demo seed
-- Fortify login (registration and password reset are commented out in `config/fortify.php`)
-- Row locks on claim and decide, a per-year lock on reference numbers, and `<`/`>` escaping of text sent to the model
-- `php artisan avco:restore-demo-files` redraws seeded PNGs after a disk wipe
+![AvCo review workspace](docs/screenshots/04-review-findings.png)
 
-## Phase 2
+</div>
 
-- **Evaluation set (built).** 36 synthetic PPL(A) cases in `database/evals/ppl_a_cases.php`, scored by `php artisan avco:eval` and shown on `/evaluation`: precision and recall per rule, citation accuracy, and 4 prompt-injection cases. Offline result today: precision 1.0, recall 1.0, citation accuracy 1.0, injection 4/4.
-- **Hash-chained audit trail (built).** `audit_events` is append-only (model guard plus Postgres triggers). Each row stores the SHA-256 of the previous one. `php artisan avco:audit-verify` walks the chain and `/audit` shows it.
-- **Resubmit (built).** When an inspector requests information, the applicant answers on the application page and the file returns to the queue.
-- Not built: a microservices split and a fee step (`docs/PLAN.md`, item 6).
+## The problem
 
-## Stack
+Before anyone can fly, a civil aviation authority has to confirm they meet the licensing standards: age, flight experience, a valid medical certificate of the right class, and a consistent identity. In Kenya these rules sit in the **Civil Aviation (Personnel Licensing) Regulations, Legal Notice 95 of 2018 (KCAA)**, which follow ICAO Annex 1. Checking applications against them is largely manual. That makes it slow and inconsistent, and the decisions are hard to audit afterwards.
 
-Laravel 13, PHP 8.4 (`composer.json` allows `^8.3`; the Docker image is `php:8.4`), Inertia v3, React 19, TypeScript, shadcn/ui, Tailwind v4, PostgreSQL 17 with pgvector, `laravel/ai` model calls through `app/Services/LlmGateway.php`, and Vite. Design tokens are the light palette. See Design.
+## What AvCo does
 
-## Design
+AvCo reads an application and its documents, checks them against the actual regulations, and gives a human inspector a pre-checked file. Each finding comes with a severity and the exact clause behind it. **The inspector always makes the decision.**
 
-`resources/css/app.css` sets colours on `:root` and has no `.dark` block and no theme toggle. Leftover `dark:` classes in starter components never apply: `app.css` ties the `dark` variant to a `.dark` class that the app never sets (`@custom-variant dark`). The two-factor modal forces appearance `'light'`, and `resources/js/components/ui/sonner.tsx` sets `theme="light"`.
+| Capability | What it means |
+|---|---|
+| **Regulation knowledge base** | The KCAA regulations, split into **748 clauses across 212 regulations**, searchable by keyword and by meaning (PostgreSQL full-text search plus pgvector). |
+| **Licensing workflow** | Applicants submit; inspectors claim, review, approve, reject or request information; applicants resubmit. Status changes are enforced and protected by row locks. |
+| **Cited findings** | Fields are extracted from the documents, then checked by deterministic rules (age, medical class and validity, flight hours, identity consistency) and AI observations. **Every citation is verified against the real clause**, and unsupported claims are dropped. |
+| **Measured accuracy** | A 36-case evaluation set reports precision, recall and citation accuracy for each rule, plus prompt-injection resistance (`php artisan avco:eval`). |
+| **Tamper-evident audit trail** | An append-only, hash-chained log of every action, enforced by database triggers and checked with `php artisan avco:audit-verify`. |
 
-Navy `#194271` is `--primary`. The font is Geist. Body text is 15px with a 24px line height.
+## Why it matters for aviation
 
-The left sidebar is icons until the pointer hovers it (`resources/js/layouts/app-layout.tsx`, `resources/js/components/avco/avco-sidebar.tsx`).
-
-The wordmark "Co" is `#AD4D4C` (`--coral-ink`, class `text-coral-ink`). The focus ring is a lighter coral, `#E37463`, drawn as a 3px shadow at 25% opacity (`--ring: #e37463`, and `:focus-visible`). The CSS comment says coral is only for that ring and the wordmark. The active sidebar item also paints a 2px bar with `before:bg-ring`, so it reuses the ring colour. The regulations search box uses the same 25% coral shadow while it is focused.
+- **Safety:** unqualified applicants are flagged consistently, and every flag is backed by the law.
+- **Speed:** inspectors start from a pre-checked file instead of a blank page.
+- **Consistency:** the same rules and the same citations apply whichever inspector reviews the file.
+- **Oversight readiness:** the audit trail shows who decided what, when, and on what legal basis, which is the traceability that regulators and ICAO-style audits expect.
+- **Trustworthy AI:** the AI can't invent legal grounds, untrusted document text is escaped before it reaches the model, and accuracy is measured rather than assumed.
 
 ## Screenshots
 
-Sign-in page. The wordmark, "Sign in to AvCo", a passkey button, email and password, and the demo hint. The hint lists `applicant@avco.test`, `inspector@avco.test`, and `admin@avco.test`. It does not list `applicant2@avco.test`.
+| Inspector queue | Evaluation metrics |
+|---|---|
+| ![Queue](docs/screenshots/02-queue.png) | ![Evaluation](docs/screenshots/11-evaluation.png) |
+| **Regulation search** | **Audit trail** |
+| ![Regulations](docs/screenshots/07-regulations-search.png) | ![Audit](docs/screenshots/12-audit-trail.png) |
 
-![Login](docs/screenshots/01-login.png)
+More screenshots are in [`docs/screenshots/`](docs/screenshots/).
 
-Review queue with the sidebar collapsed to icons. "6 applications are waiting." Filters show All 8, Submitted 4, Under review 2, Info requested 0, Approved 1, Rejected 1. Lucy Chebet Kirui is under review, with 4 flags and "13 days, overdue".
+## Architecture
 
-![Review queue](docs/screenshots/02-queue.png)
+```mermaid
+flowchart LR
+  A[Applicant] -->|submits documents| W[Laravel app]
+  W --> X[Field extraction]
+  X --> R[Rule checks]
+  X --> S[Hybrid clause search\nPostgreSQL FTS + pgvector]
+  S --> L[LlmGateway\nGemini]
+  R --> C[Citation verifier]
+  L --> C
+  C --> F[Cited findings]
+  F --> I[Inspector review UI\nReact + Inertia]
+  I -->|decision| W
+  W --> AU[(Hash-chained audit log)]
+```
 
-The same queue with the sidebar expanded over the page. Labels: Queue, Applications, Regulations, Audit trail, Evaluation. The footer reads "AI live (Gemini)" and "Daniel Kiprop, Inspector". The expanded bar covers the reference column.
+| Layer | Technology |
+|---|---|
+| Backend | Laravel 13, PHP 8.4, Policies and role-based access, database queue |
+| Frontend | React 19, TypeScript, Inertia, shadcn/ui, Tailwind CSS v4 |
+| Data | PostgreSQL 17 with pgvector (hybrid full-text and vector search) |
+| AI | Gemini through one `LlmGateway` class (Laravel AI SDK), with an offline mode |
+| Delivery | Docker (FrankenPHP), Render and Neon |
 
-![Queue with the sidebar expanded](docs/screenshots/03-queue-sidebar-expanded.png)
+**Security:** role-based policies, rate limiting, security headers, no self-registration, safe document streaming, prompt-injection escaping, citation verification, and an immutable audit log.
 
-Review of Lucy Chebet Kirui, `PEL-2026-04804`, status Under review. The Findings tab says "AI live (Gemini)" and lists four rule checks under "Needs your attention": total time, solo, solo cross-country (all `Reg 44(1)`), and a logbook mismatch (`Reg 31(1)`). Reject is selected, so the button reads "Record rejection".
+## Engineering quality
 
-![Review findings](docs/screenshots/04-review-findings.png)
+- **116 automated tests** (PHPUnit feature and unit tests), TypeScript type checks and production builds on every change.
+- Every feature goes through a plan, a review of the plan, the build and a code review, using **different AI models for building and reviewing** so the review is independent.
+- Review findings and their fixes are tracked in [`docs/CODE_REVIEW.md`](docs/CODE_REVIEW.md).
+- More reading: [How it works](docs/HOW_IT_WORKS.md), [Deployment](docs/DEPLOY.md), [Plan](docs/PLAN.md) and the [demo script](docs/DEMO_SCRIPT.md).
 
-The same file on Extracted fields. Total flight time is 34 h extracted and 45 h declared, with the note "Does not match logbook".
+## Scope and data
 
-![Extracted fields](docs/screenshots/05-review-fields.png)
+This is a prototype built on **synthetic applicant data**. It covers student and private pilot rules (age, medical, hours, identity), not all of Legal Notice 95. It supports human inspectors and does not replace them.
 
-The Logbook tab. Logged total 34 h and declared 45 h are in red. The sentence says the logbook is 6 h short of the 40 h needed for PPL(A).
+## Run it locally
 
-![Logbook cross-check](docs/screenshots/06-review-logbook.png)
-
-Regulations search for "medical certificate private pilot". The header says 748 clauses. The line under the box says "Hybrid search: keywords plus meaning (pgvector)". The first hit is `Reg 41(e)`.
-
-![Regulations search](docs/screenshots/07-regulations-search.png)
-
-Evaluation page: metrics from the 36-case set.
-
-![Evaluation](docs/screenshots/11-evaluation.png)
-
-Audit trail: hash-chained events with a "Chain verified" badge.
-
-![Audit trail](docs/screenshots/12-audit-trail.png)
-
-Applicant form for a new PPL(A) first issue. Nationality is prefilled "Kenyan". Medical class is Class 2. The documents note says PDF, PNG, or JPG, up to 10 MB, synthetic documents only.
-
-![New application](docs/screenshots/09-applicant-create.png)
-
-Applicant list for Brian Otieno Omondi (initials BO). Four of his files: two submitted, one under review, one approved.
-
-![My applications](docs/screenshots/10-applicant-applications.png)
-
-## Local setup
+### Prerequisites
 
 1. PHP 8.4 with `pgsql`, `pdo_pgsql`, `mbstring`, `xml`, `curl`, `zip`, `gd`, `intl`, and `bcmath` (the same extensions as the Docker build stage).
 2. Composer.
@@ -117,7 +123,7 @@ Optional, for live AI findings and embeddings: set `GEMINI_API_KEY`, and set `AV
 
 Queue. A new submission calls `RunComplianceCheck::dispatch` from `ApplicationController::store`. With `QUEUE_CONNECTION=database` (the value in `.env.example`) that job waits until you run `php artisan queue:work`. The seeder calls `ComplianceCheck::run` itself, so the eight demo files already have findings and do not need the worker. Render sets `QUEUE_CONNECTION=sync`, so on the hosted app the job runs inside the web request.
 
-## Demo accounts
+### Demo accounts
 
 Password `password` for every row. These accounts are for the demo only.
 
@@ -130,7 +136,7 @@ Password `password` for every row. These accounts are for the demo only.
 
 The login page prints the first, third, and fourth addresses when `AVCO_SHOW_DEMO_LOGINS` is true. It omits `applicant2@avco.test`.
 
-## Tests
+### Tests
 
 ```text
 php artisan test
@@ -140,10 +146,6 @@ Other commands: `php artisan avco:eval` (run the evaluation set), `php artisan a
 
 `phpunit.xml` forces `DB_CONNECTION=pgsql`, `DB_DATABASE=avco_test`, and `AVCO_AI_OFFLINE=true`. Tests do not use SQLite.
 
-## More
+## Author
 
-- [How it works](docs/HOW_IT_WORKS.md)
-- [Deploy](docs/DEPLOY.md)
-- [Build plan](docs/PLAN.md)
-- [Demo script](docs/DEMO_SCRIPT.md)
-- [Code review notes](docs/CODE_REVIEW.md)
+**Ben Waweru Maina**, software developer, Nairobi. [GitHub @benweru](https://github.com/benweru)

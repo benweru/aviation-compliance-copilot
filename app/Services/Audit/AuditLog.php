@@ -81,7 +81,7 @@ class AuditLog
                 $event->action,
                 $event->subject_type,
                 (string) $event->subject_id,
-                $this->canonicalJson($event->payload ?? []),
+                $this->canonicalJson($this->payloadFromRow($event)),
             );
 
             if (! hash_equals($expectedHash, $event->hash)) {
@@ -101,47 +101,99 @@ class AuditLog
      * @param  array<mixed>  $payload
      * @return array<mixed>
      */
+    /**
+     * @param  array<mixed>  $payload
+     * @return array<mixed>
+     */
     private function normalizePayload(array $payload): array
     {
         $normalized = [];
 
         foreach ($payload as $key => $value) {
-            if (is_array($value)) {
-                $normalized[$key] = $this->normalizePayload($value);
-            } elseif (is_int($value) || is_string($value)) {
-                $normalized[$key] = $value;
-            } else {
-                $normalized[$key] = (string) ($value ?? '');
-            }
+            $normalized[$key] = $this->normalizeValue($value);
         }
 
         return $normalized;
     }
 
-    /** @param  array<mixed>  $payload */
-    private function canonicalJson(array $payload): string
+    private function normalizeValue(mixed $value): mixed
     {
-        $sorted = $this->sortKeysRecursively($payload);
+        if ($value instanceof \stdClass) {
+            return $this->normalizeObject($value);
+        }
 
-        return json_encode(
-            $sorted,
-            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
-        );
+        if (is_array($value)) {
+            if (array_is_list($value)) {
+                return array_map(fn (mixed $item) => $this->normalizeValue($item), $value);
+            }
+
+            return $this->normalizePayload($value);
+        }
+
+        if (is_int($value) || is_string($value)) {
+            return $value;
+        }
+
+        return (string) ($value ?? '');
     }
 
     /**
-     * @param  array<mixed>  $value
-     * @return array<mixed>
+     * @return array<mixed>|\stdClass
      */
-    private function sortKeysRecursively(array $value): array
+    private function normalizeObject(\stdClass $value): array|\stdClass
     {
-        // SORT_STRING: plain byte order, so keys like "10" and "9" sort the same way every time.
-        ksort($value, SORT_STRING);
+        $normalized = $this->normalizePayload((array) $value);
 
-        foreach ($value as $key => $item) {
-            if (is_array($item)) {
-                $value[$key] = $this->sortKeysRecursively($item);
+        return $normalized === [] ? (object) [] : $normalized;
+    }
+
+    private function payloadFromRow(AuditEvent $event): mixed
+    {
+        $raw = $event->getRawOriginal('payload');
+
+        return json_decode(
+            is_string($raw) ? $raw : json_encode($raw, JSON_THROW_ON_ERROR),
+            false,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+    }
+
+    private function canonicalJson(mixed $payload): string
+    {
+        $encoded = json_encode(
+            $this->encodeForJson($payload),
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
+        );
+
+        return $encoded;
+    }
+
+    private function encodeForJson(mixed $value): mixed
+    {
+        if ($value instanceof \stdClass) {
+            $properties = get_object_vars($value);
+            ksort($properties, SORT_STRING);
+            $object = new \stdClass;
+            foreach ($properties as $key => $item) {
+                $object->{$key} = $this->encodeForJson($item);
             }
+
+            return $object;
+        }
+
+        if (is_array($value)) {
+            if (array_is_list($value)) {
+                return array_map(fn (mixed $item) => $this->encodeForJson($item), $value);
+            }
+
+            ksort($value, SORT_STRING);
+            $encoded = [];
+            foreach ($value as $key => $item) {
+                $encoded[$key] = $this->encodeForJson($item);
+            }
+
+            return $encoded;
         }
 
         return $value;
@@ -157,7 +209,7 @@ class AuditLog
         string $subjectId,
         string $payloadJson,
     ): string {
-        return hash('sha256', implode('|', [
+        return hash('sha256', $this->prefixedDigest([
             $prev,
             (string) $sequence,
             $occurredAt,
@@ -167,5 +219,14 @@ class AuditLog
             $subjectId,
             $payloadJson,
         ]));
+    }
+
+    /** @param  list<string>  $parts */
+    private function prefixedDigest(array $parts): string
+    {
+        return implode('', array_map(
+            fn (string $part) => strlen($part).':'.$part,
+            $parts,
+        ));
     }
 }

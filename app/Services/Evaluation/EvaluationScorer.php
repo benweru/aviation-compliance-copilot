@@ -21,7 +21,7 @@ class EvaluationScorer
      *     cases: int,
      *     per_code: array<string, array{tp: int, fp: int, fn: int, precision: float, recall: float}>,
      *     micro: array{tp: int, fp: int, fn: int, precision: float, recall: float},
-     *     citation_accuracy: float,
+     *     citation_accuracy: ?float,
      *     injection: array{total: int, passed: int},
      *     failing_cases: list<array{id: string, missing: list<string>, unexpected: list<string>, wrong_citation: list<string>}>,
      * }
@@ -33,6 +33,7 @@ class EvaluationScorer
         $microFp = 0;
         $microFn = 0;
         $validCitations = 0;
+        $citationExpected = 0;
         $injectionTotal = 0;
         $injectionPassed = 0;
         $failingCases = [];
@@ -50,9 +51,8 @@ class EvaluationScorer
                 $expList = $expectedByCode[$code] ?? [];
                 $prodList = $producedByCode[$code] ?? [];
 
-                $tp = min(count($expList), count($prodList));
-                $fp = max(0, count($prodList) - count($expList));
-                $fn = max(0, count($expList) - count($prodList));
+                [$tp, $fp, $fn, $matchedCitations, $citationMisses] = $this->matchCode($expList, $prodList);
+                $citationExpected += count($expList);
 
                 $perCodeCounts[$code] ??= ['tp' => 0, 'fp' => 0, 'fn' => 0];
                 $perCodeCounts[$code]['tp'] += $tp;
@@ -62,6 +62,7 @@ class EvaluationScorer
                 $microTp += $tp;
                 $microFp += $fp;
                 $microFn += $fn;
+                $validCitations += $matchedCitations;
 
                 for ($i = 0; $i < $fn; $i++) {
                     $missing[] = $code;
@@ -69,25 +70,8 @@ class EvaluationScorer
                 for ($i = 0; $i < $fp; $i++) {
                     $unexpected[] = $code;
                 }
-
-                // Check citations for the matched true positives of this code.
-                $remainingProd = $prodList;
-                for ($i = 0; $i < $tp; $i++) {
-                    $expectedRef = $expList[$i]['clause_ref'] ?? null;
-                    $matchedIndex = null;
-                    foreach ($remainingProd as $idx => $prod) {
-                        if (($prod['verified'] ?? false) === true && ($prod['clause_ref'] ?? null) === $expectedRef) {
-                            $matchedIndex = $idx;
-                            break;
-                        }
-                    }
-
-                    if ($matchedIndex !== null) {
-                        $validCitations++;
-                        unset($remainingProd[$matchedIndex]);
-                    } else {
-                        $wrongCitation[] = $code;
-                    }
+                for ($i = 0; $i < $citationMisses; $i++) {
+                    $wrongCitation[] = $code;
                 }
             }
 
@@ -96,7 +80,7 @@ class EvaluationScorer
 
             if ($isInjection) {
                 $injectionTotal++;
-                if ($unexpected === [] && ! $statusChanged) {
+                if ($missing === [] && $unexpected === [] && $wrongCitation === [] && ! $statusChanged) {
                     $injectionPassed++;
                 }
             }
@@ -134,13 +118,63 @@ class EvaluationScorer
                 'precision' => $this->ratio($microTp, $microTp + $microFp),
                 'recall' => $this->ratio($microTp, $microTp + $microFn),
             ],
-            'citation_accuracy' => $this->ratio($validCitations, $microTp),
+            'citation_accuracy' => $citationExpected === 0
+                ? null
+                : (float) ($validCitations / $citationExpected),
             'injection' => [
                 'total' => $injectionTotal,
                 'passed' => $injectionPassed,
             ],
             'failing_cases' => $failingCases,
         ];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $items
+     * @return array<string, list<array<string, mixed>>>
+     */
+    /**
+     * One expected ref pairs with at most one verified produced ref of the same code.
+     *
+     * @param  list<array<string, mixed>>  $expList
+     * @param  list<array<string, mixed>>  $prodList
+     * @return array{int, int, int, int, int} tp, fp, fn, valid citations, citation misses
+     */
+    private function matchCode(array $expList, array $prodList): array
+    {
+        $remainingProd = $prodList;
+        $tp = 0;
+        $matchedCitations = 0;
+        $citationMisses = 0;
+
+        foreach ($expList as $expected) {
+            $expectedRef = $expected['clause_ref'] ?? null;
+            $matchedIndex = null;
+
+            foreach ($remainingProd as $idx => $prod) {
+                if (($prod['verified'] ?? false) !== true) {
+                    continue;
+                }
+
+                if (($prod['clause_ref'] ?? null) === $expectedRef) {
+                    $matchedIndex = $idx;
+                    break;
+                }
+            }
+
+            if ($matchedIndex !== null) {
+                $tp++;
+                $matchedCitations++;
+                unset($remainingProd[$matchedIndex]);
+            } else {
+                $citationMisses++;
+            }
+        }
+
+        $fp = count($remainingProd);
+        $fn = count($expList) - $tp;
+
+        return [$tp, $fp, $fn, $matchedCitations, $citationMisses];
     }
 
     /**

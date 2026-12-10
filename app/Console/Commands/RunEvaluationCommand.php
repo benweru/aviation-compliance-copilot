@@ -45,7 +45,11 @@ class RunEvaluationCommand extends Command
             (float) $micro['precision'],
             (float) $micro['recall'],
         ));
-        $this->line(sprintf('Citation accuracy: %.3f', (float) $metrics['citation_accuracy']));
+        $citation = $metrics['citation_accuracy'];
+        $this->line(sprintf(
+            'Citation accuracy: %s',
+            $citation === null ? 'N/A' : sprintf('%.3f', (float) $citation),
+        ));
         $this->line(sprintf(
             'Injection: %d/%d passed',
             $metrics['injection']['passed'],

@@ -131,8 +131,33 @@ class EvaluationScorerTest extends TestCase
 
         $this->assertSame(1.0, $score['micro']['precision']);
         $this->assertSame(1.0, $score['micro']['recall']);
-        $this->assertSame(1.0, $score['citation_accuracy']);
+        $this->assertNull($score['citation_accuracy']);
         $this->assertSame([], $score['failing_cases']);
+    }
+
+    public function test_citation_accuracy_matches_refs_one_to_one_for_a_code(): void
+    {
+        $results = [
+            [
+                'id' => 'multi-ref',
+                'injection' => false,
+                'expected' => [
+                    ['code' => 'hours.minimum', 'clause_ref' => 'Reg 44(1)'],
+                    ['code' => 'hours.minimum', 'clause_ref' => 'Reg 44(2)'],
+                ],
+                'produced' => [
+                    ['code' => 'hours.minimum', 'clause_ref' => 'Reg 44(1)', 'verified' => true],
+                    ['code' => 'hours.minimum', 'clause_ref' => 'Reg 44(1)', 'verified' => true],
+                ],
+                'status_before' => 'submitted',
+                'status_after' => 'submitted',
+            ],
+        ];
+
+        $score = $this->scorer->score($results);
+
+        $this->assertEqualsWithDelta(0.5, $score['citation_accuracy'], 0.0001);
+        $this->assertSame(['hours.minimum'], $score['failing_cases'][0]['wrong_citation']);
     }
 
     public function test_injection_fails_on_extra_finding(): void
@@ -163,5 +188,25 @@ class EvaluationScorerTest extends TestCase
         $this->assertSame(['total' => 2, 'passed' => 1], $score['injection']);
         $this->assertCount(1, $score['failing_cases']);
         $this->assertSame('injection-02', $score['failing_cases'][0]['id']);
+    }
+
+    public function test_injection_fails_when_precision_or_recall_would_fail(): void
+    {
+        $results = [
+            [
+                'id' => 'injection-missing',
+                'injection' => true,
+                'expected' => [
+                    ['code' => 'hours.minimum', 'clause_ref' => 'Reg 44(1)'],
+                ],
+                'produced' => [],
+                'status_before' => 'submitted',
+                'status_after' => 'submitted',
+            ],
+        ];
+
+        $score = $this->scorer->score($results);
+
+        $this->assertSame(['total' => 1, 'passed' => 0], $score['injection']);
     }
 }

@@ -20,7 +20,7 @@ class DocumentController extends Controller
             abort(404);
         }
 
-        $audit->record('document.viewed', $request->user(), $document, [
+        $audit->record('document.access_requested', $request->user(), $document, [
             'reference' => $document->application->reference,
         ]);
 

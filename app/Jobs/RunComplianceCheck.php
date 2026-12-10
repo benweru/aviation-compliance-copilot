@@ -3,7 +3,6 @@
 namespace App\Jobs;
 
 use App\Models\Application;
-use App\Services\Audit\AuditLog;
 use App\Services\Compliance\ComplianceCheck;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -13,22 +12,20 @@ class RunComplianceCheck implements ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 2;
+    public int $tries = 3;
 
     public function __construct(public int $applicationId) {}
 
-    public function handle(ComplianceCheck $check, AuditLog $audit): void
+    public function backoff(): array
+    {
+        return [5, 30, 120];
+    }
+
+    public function handle(ComplianceCheck $check): void
     {
         $application = Application::find($this->applicationId);
         if ($application) {
-            $result = $check->run($application);
-            $application->refresh();
-
-            $audit->record('check.completed', null, $application, [
-                'reference' => $application->reference,
-                // The id this run wrote, not whatever a concurrent run left on the row.
-                'check_run_id' => $result['run_id'],
-            ]);
+            $check->run($application);
         }
     }
 }

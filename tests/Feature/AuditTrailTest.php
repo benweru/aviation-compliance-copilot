@@ -24,6 +24,55 @@ class AuditTrailTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_canonical_json_distinguishes_empty_array_and_object(): void
+    {
+        $audit = app(AuditLog::class);
+        $actor = User::factory()->create();
+
+        $first = $audit->record('test.shape', $actor, $actor, ['shape' => []]);
+        $second = $audit->record('test.shape', $actor, $actor, ['shape' => (object) []]);
+
+        $this->assertNotSame($first->hash, $second->hash);
+        $this->assertNull($audit->verify());
+    }
+
+    public function test_deleting_a_user_with_audit_events_is_blocked(): void
+    {
+        $audit = app(AuditLog::class);
+        $actor = User::factory()->inspector()->create();
+
+        $audit->record('test.actor', $actor, $actor, ['reference' => 'PEL-2026-00001']);
+
+        $this->expectException(QueryException::class);
+        $actor->delete();
+    }
+
+    public function test_findings_are_not_saved_when_check_completed_audit_fails(): void
+    {
+        config(['avco.llm.offline' => true]);
+
+        $workflow = app(ApplicationWorkflow::class);
+        $applicant = User::factory()->applicant()->create();
+        $application = $workflow->submit($applicant, ['full_name' => 'Jane Doe'], [], LicenceType::PplA);
+
+        $audit = $this->mock(AuditLog::class)->makePartial();
+        $audit->shouldReceive('record')
+            ->withArgs(fn (string $action) => $action === 'check.completed')
+            ->andThrow(new RuntimeException('audit unavailable'));
+        $this->app->instance(AuditLog::class, $audit);
+
+        try {
+            app(\App\Services\Compliance\ComplianceCheck::class)->run($application->fresh());
+            $this->fail('Expected RuntimeException from audit failure.');
+        } catch (RuntimeException) {
+            $this->addToAssertionCount(1);
+        }
+
+        $application->refresh();
+        $this->assertSame(0, $application->findings()->count());
+        $this->assertNull($application->last_check_run_id);
+    }
+
     public function test_numeric_looking_payload_keys_survive_the_jsonb_round_trip(): void
     {
         $subject = User::factory()->create();
@@ -213,21 +262,21 @@ class AuditTrailTest extends TestCase
             ->get(route('documents.show', $document))
             ->assertOk();
 
-        $event = AuditEvent::query()->where('action', 'document.viewed')->first();
+        $event = AuditEvent::query()->where('action', 'document.access_requested')->first();
 
         $this->assertNotNull($event);
         $this->assertSame($inspector->id, $event->actor_id);
         $this->assertSame($document->id, $event->subject_id);
         $this->assertSame($application->reference, $event->payload['reference']);
 
-        // A 404 for a missing file must not write a document.viewed event.
+        // A 404 for a missing file must not write a document.access_requested event.
         Storage::disk('local')->delete($document->path);
 
         $this->actingAs($inspector)
             ->get(route('documents.show', $document))
             ->assertNotFound();
 
-        $this->assertSame(1, AuditEvent::query()->where('action', 'document.viewed')->count());
+        $this->assertSame(1, AuditEvent::query()->where('action', 'document.access_requested')->count());
         $this->assertNull(app(AuditLog::class)->verify());
     }
 
