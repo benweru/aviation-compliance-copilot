@@ -3,6 +3,7 @@
 namespace App\Services\Evaluation;
 
 use App\Enums\DocumentType;
+use App\Enums\Role;
 use App\Models\User;
 use App\Services\Compliance\ComplianceCheck;
 use App\Services\LlmGateway;
@@ -11,7 +12,9 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * Runs every case in the PPL(A) evaluation dataset inside a rolled-back
@@ -91,7 +94,13 @@ class EvaluationRunner
         try {
             DB::beginTransaction();
 
-            $applicant = User::factory()->applicant()->create();
+            // No factory here: Faker is a dev dependency and avco:eval must also run in production.
+            $applicant = User::create([
+                'name' => 'Eval Applicant',
+                'email' => 'eval-'.Str::lower(Str::random(10)).'@eval.invalid',
+                'password' => Hash::make(Str::random(20)),
+                'role' => Role::Applicant,
+            ]);
             Carbon::setTestNow(Carbon::parse($case['submitted_at']));
 
             $application = $this->workflow->submit($applicant, $case['declared'], []);

@@ -34,6 +34,14 @@ class EvaluationRunnerTest extends TestCase
         $this->assertSame($before, glob(sys_get_temp_dir().'/avco-eval-*') ?: []);
     }
 
+    public function test_the_runner_does_not_need_dev_only_factories(): void
+    {
+        // Faker is a dev dependency; the production image does not have it, and avco:eval runs there.
+        $source = file_get_contents(app_path('Services/Evaluation/EvaluationRunner.php'));
+
+        $this->assertStringNotContainsString('::factory(', $source);
+    }
+
     public function test_offline_run_has_perfect_precision_and_recall(): void
     {
         $run = app(EvaluationRunner::class)->run();
