@@ -36,6 +36,9 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
+    /** New users are applicants unless given another role. */
+    protected $attributes = ['role' => 'applicant'];
+
     /**
      * Get the attributes that should be cast.
      *
