@@ -4,9 +4,11 @@ This is a Docker web service on Render's free plan, with Postgres on Neon. The c
 
 Local development does not use Docker. `php artisan serve` and your local Postgres stay as they are.
 
+Cost for this path is free: a Render Free web service (`plan: free` in `render.yaml`) and Neon Free. The blueprint declares no paid addon.
+
 ## 1. Neon database
 
-Create a Neon project in **AWS eu-central-1 (Frankfurt)**, the same region as the Render service below. Neon offers the `vector` extension. The app's migration runs `CREATE EXTENSION IF NOT EXISTS vector`. Neon's owner role is allowed to do that. Use that role.
+Create a Neon project in **AWS eu-central-1 (Frankfurt)**, the same region as the Render service below. Neon offers the `vector` extension. The app's migration runs `CREATE EXTENSION IF NOT EXISTS vector`. Neon's owner role is allowed to do that. Use that role. Do not enable the extension by hand.
 
 Copy the **direct** connection string, not the pooled one. The host must not contain `-pooler`. Laravel migrations take a session lock, and the pooler (PgBouncer in transaction mode) drops that lock.
 
@@ -45,28 +47,28 @@ When Render asks for the `sync: false` values, fill them in:
 | --- | --- |
 | `APP_KEY` | The `base64:...` line from `key:generate --show` |
 | `APP_URL` | `https://<service>.onrender.com`, no trailing slash |
-| `DB_URL` | The Neon direct string, including `?sslmode=require` |
+| `DB_URL` | The Neon direct string, including `?sslmode=require`. The host must not contain `-pooler`. |
 | `GEMINI_API_KEY` | Your Gemini key, or leave it empty |
 
-The other variables are already in `render.yaml`: production, debug off, Postgres, sessions and cache in the database, logs to stderr, queue `sync`, demo seed on, demo logins shown.
+The other variables are already in `render.yaml`: production, debug off, Postgres, sessions and cache in the database, logs to stderr, `QUEUE_CONNECTION=sync`, `AVCO_SEED_DEMO=true`, `AVCO_SHOW_DEMO_LOGINS=true`, `FILESYSTEM_DISK=local`.
 
 `APP_URL` might not exist until the service has a hostname. Set it, then let the service start again. The start script rebuilds the config cache on every boot, so a restart picks up new variables. They are not baked into the image.
 
-`.dockerignore` excludes `.env`. The image never contains your local key.
+`.dockerignore` excludes `.env` (and `.env.*`). The image never contains your local key.
 
 ## 4. What happens on each boot
 
 `docker/start.sh` runs as the non-root user `app`, then hands the process to FrankenPHP:
 
 1. `php artisan config:cache`, `route:cache`, and `view:cache`
-2. `php artisan migrate --force`, retried a few times because Neon's free compute is often asleep
+2. `php artisan migrate --force`, up to 5 tries, 5 seconds apart, because Neon's free compute is often asleep
 3. If the `clauses` table is empty, `php artisan avco:ingest-regulations`
 4. If `AVCO_SEED_DEMO=true` and there are no users, `php artisan db:seed --force`
-5. `frankenphp php-server` serves `public/` on `PORT`
+5. `frankenphp php-server` serves `public/` on `PORT` (or 10000)
 
 The ingest command embeds clause text only when `GEMINI_API_KEY` is set (and `AVCO_AI_OFFLINE` is not true). With no key it still loads the clauses and full-text search works. The PDF it reads is `storage/app/regulations/kcaa-ln95-2018-personnel-licensing.pdf`, which is copied into the image. `pdftotext` comes from `poppler-utils`.
 
-There are about 750 clauses. With a key, the first boot embeds them in batches before the port opens, and the free Gemini tier pauses between batches. That first start can take several minutes. Later starts skip ingest because the rows are already in Neon.
+Ingest of this PDF currently stores 748 clauses. That number is the parser's result, not a constant in the code. With a key, the first boot embeds them in batches before the port opens, and the free Gemini tier pauses between batches. That first start can take several minutes. Later starts skip ingest because the rows are already in Neon.
 
 If you add the key after the first ingest, boot will not embed again. From a Render shell run:
 
@@ -74,9 +76,9 @@ If you add the key after the first ingest, boot will not embed again. From a Ren
 php artisan avco:ingest-regulations
 ```
 
-That keeps the existing rows and fills in embeddings that are still missing.
+That keeps the existing rows and fills in embeddings that are still missing. It does not wipe clauses.
 
-The queue connection is `sync` because the free plan has no worker that stays up. A compliance check runs inside the web request. PHP's time limit in the image is 120 seconds so that call can finish.
+The queue connection is `sync` because the free plan has no worker that stays up. A compliance check runs inside the web request. PHP's `max_execution_time` in the image is 120 seconds (`docker/php-avco.ini`) so that call can finish.
 
 ## 5. Ephemeral disk
 
@@ -98,24 +100,34 @@ That also removes any applications created after the last seed. If the Gemini ke
 
 Demo passwords are `password` for all four accounts:
 
-- `applicant@avco.test`
-- `applicant2@avco.test`
-- `inspector@avco.test`
-- `admin@avco.test`
+- `applicant@avco.test` (Brian Otieno Omondi, applicant)
+- `applicant2@avco.test` (Faith Njeri Mwangi, applicant)
+- `inspector@avco.test` (Daniel Kiprop, inspector)
+- `admin@avco.test` (Grace Wanjiku, admin)
 
-`AVCO_SHOW_DEMO_LOGINS=true` prints those addresses on the login page.
+`AVCO_SHOW_DEMO_LOGINS=true` prints three of those addresses on the login page: `applicant@avco.test`, `inspector@avco.test`, and `admin@avco.test`. It does not print `applicant2@avco.test`.
 
 ## 6. Free-plan limits worth knowing
 
-- The service sleeps after about 15 minutes with no traffic. The next visit waits for a new container and for Neon to wake up.
-- Memory is 512 MB. The image pins FrankenPHP to two PHP threads so it fits.
-- HTTPS stops at Render's proxy. `bootstrap/app.php` trusts that proxy, so the app still generates `https` URLs.
+- The service sleeps after about 15 minutes with no traffic. The next visit waits while a new container boots and Neon wakes. `docker/start.sh` retries `migrate` up to 5 times, 5 seconds apart, during that wake. This repo does not record a measured wake time.
+- The first deploy is a different wait. If `clauses` is empty and a Gemini key is set, ingest embeds every clause before the port opens. That can take several minutes. Later boots skip ingest.
+- Open the URL a few minutes before the demo, so either wait is already over.
+- The Dockerfile comment sizes the image for Render Free's 512 MB. It sets `GOMAXPROCS=1` so FrankenPHP stays at two PHP threads.
+- HTTPS stops at Render's proxy. `bootstrap/app.php` trusts that proxy (`trustProxies`), so the app still generates `https` URLs.
 - The first Docker build is slow: it compiles PHP extensions, then runs `composer install` and `npm run build`.
 
 ## 7. Image layout
 
 The Dockerfile has two stages.
 
-The build stage is `php:8.4-cli-bookworm` plus Node.js 24 from NodeSource and Composer. One stage is enough because the Vite plugin shells out to `php artisan wayfinder:generate`, so Node alone cannot build the assets. It installs the PHP extensions, runs `composer install --no-dev --optimize-autoloader --no-interaction --no-scripts`, `npm ci`, and `npm run build`, then deletes `node_modules`.
+The build stage is `php:8.4-cli-bookworm` plus Node.js 24 from NodeSource and Composer. One stage is enough because the Vite plugin shells out to `php artisan wayfinder:generate`, so Node alone cannot build the assets. It installs the PHP extensions, runs `composer install --no-dev --optimize-autoloader --no-interaction --no-scripts`, `npm ci`, and `npm run build`, then deletes `node_modules`. A throwaway `APP_KEY` in that stage lets Artisan boot. It is not the runtime key.
 
-The final stage is `dunglas/frankenphp:1-php8.4`. It installs `pdo_pgsql`, `pgsql`, `gd` (with FreeType, for the demo PNGs), `intl`, `zip`, and `bcmath`, plus `poppler-utils`. Fonts are the ones in `resources/fonts`, not a system font package. The process user is `app`. The listen port is 10000 unless Render sets `PORT`.
+The final stage is `dunglas/frankenphp:1-php8.4`. It installs `pdo_pgsql`, `pgsql`, `gd`, `intl`, `zip`, and `bcmath`, plus `poppler-utils`. The seeder draws the demo PNGs with `imagettftext` and the fonts in `resources/fonts`. The Dockerfile does not install a system font package. The process user is `app`. The listen port is 10000 unless Render sets `PORT`.
+
+## 8. Laravel Cloud
+
+There is no Laravel Cloud config in this repo. Laravel Cloud can host this same Laravel app if Postgres has the `vector` extension. The migration runs `CREATE EXTENSION IF NOT EXISTS vector`.
+
+The operator would set the same secrets (`APP_KEY`, `APP_URL`, a database URL with SSL, and `GEMINI_API_KEY`) and run the same Artisan steps (`php artisan migrate`, `php artisan avco:ingest-regulations`, `php artisan db:seed`).
+
+The path this repo documents and boots is Render plus Neon.

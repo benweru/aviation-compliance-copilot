@@ -1,17 +1,138 @@
 # AvCo: Aviation Compliance Co-pilot
 
-AvCo is an AI-assisted compliance co-pilot for civil aviation regulators. It covers the licence application workflow, AI field extraction, and compliance findings that each cite the exact regulation clause, with a human inspector making every decision. It also keeps a tamper-evident, hash-chained audit trail.
+An inspector's co-pilot for a civil aviation authority. It reads a personnel-licensing regulation, checks a Private Pilot Licence (Aeroplane) application, and cites the clause. The inspector records every decision.
 
-> **Synthetic data only.** No real applicant or client data is ever sent to an AI model.
+> **Synthetic data only.** No real applicant or client data is in this demo. Seabury does not put client data into AI tools. AvCo can run with the key unset: rule checks only, no model call.
 
-## Planned stack
-- Laravel 13 (PHP 8.4) with the React + Inertia starter kit (TypeScript, shadcn/ui, Tailwind)
-- PostgreSQL + pgvector for regulation clauses and hybrid search
-- Laravel queues for event-driven audit and processing
-- The official `laravel/ai` SDK behind a single `LlmGateway` service
+## Built
 
-## Knowledge base
-Kenya Civil Aviation (Personnel Licensing) Regulations, 2018 (Legal Notice 95 of 2018), split into individual clauses.
+- Regulation ingest and search
+- Submit, queue, claim, and decide for PPL(A) only (`LicenceType` has one case, `PplA`)
+- Rule checks that do not call a model
+- Optional AI findings that cannot change status and cannot be saved as blocking
+- Citation check
+- Review screen
+- Private document download
+- Demo seed
+- Fortify login (registration and password reset are commented out in `config/fortify.php`)
 
-## Status
-The repo is initialised. The build is not started yet; see `docs/PLAN.md`.
+## Phase 2, not built
+
+- Evaluation set. The `/evaluation` route renders a placeholder page.
+- Hash-chained audit log. The `/audit` route renders a placeholder page. The history that exists today is the `status_changes` table. Those rows are not hashed.
+- A microservices split and a fee step (`docs/PLAN.md`, item 6).
+
+## Stack
+
+Laravel 13, PHP 8.4 (`composer.json` allows `^8.3`; the Docker image is `php:8.4`), Inertia v3, React 19, TypeScript, shadcn/ui, Tailwind v4, PostgreSQL 17 with pgvector, `laravel/ai` behind `app/Services/LlmGateway.php`, and Vite. Light theme only.
+
+## Design
+
+Light only. `resources/css/app.css` sets colours on `:root` and has no `.dark` block. Leftover `dark:` classes in starter components do nothing, and there is no theme toggle.
+
+Navy `#194271` is `--primary`. The font is Geist. Body text is 15px with a 24px line height.
+
+The left sidebar is icons until the pointer hovers it (`resources/js/layouts/app-layout.tsx`, `resources/js/components/avco/avco-sidebar.tsx`).
+
+The wordmark "Co" is `#AD4D4C` (`--coral-ink`, class `text-coral-ink`). The focus ring is a lighter coral, `#E37463`, drawn as a 3px shadow at 25% opacity (`--ring: #e37463`, and `:focus-visible`). The CSS comment says coral is only for that ring and the wordmark. The active sidebar item also paints a 2px bar with `before:bg-ring`, so it reuses the ring colour. The regulations search box uses the same 25% coral shadow while it is focused.
+
+## Screenshots
+
+Sign-in page. The wordmark, "Sign in to AvCo", a passkey button, email and password, and the demo hint. The hint lists `applicant@avco.test`, `inspector@avco.test`, and `admin@avco.test`. It does not list `applicant2@avco.test`.
+
+![Login](docs/screenshots/01-login.png)
+
+Review queue with the sidebar collapsed to icons. "6 applications are waiting." Filters show All 8, Submitted 4, Under review 2, Info requested 0, Approved 1, Rejected 1. Lucy Chebet Kirui is under review, with 4 flags and "13 days, overdue".
+
+![Review queue](docs/screenshots/02-queue.png)
+
+The same queue with the sidebar expanded over the page. Labels: Queue, Applications, Regulations, Audit trail, Evaluation. The footer reads "AI live (Gemini)" and "Daniel Kiprop, Inspector". The expanded bar covers the reference column.
+
+![Queue with the sidebar expanded](docs/screenshots/03-queue-sidebar-expanded.png)
+
+Review of Lucy Chebet Kirui, `PEL-2026-04804`, status Under review. The Findings tab says "AI live (Gemini)" and lists four rule checks under "Needs your attention": total time, solo, solo cross-country (all `Reg 44(1)`), and a logbook mismatch (`Reg 31(1)`). Reject is selected, so the button reads "Record rejection".
+
+![Review findings](docs/screenshots/04-review-findings.png)
+
+The same file on Extracted fields. Total flight time is 34 h extracted and 45 h declared, with the note "Does not match logbook".
+
+![Extracted fields](docs/screenshots/05-review-fields.png)
+
+The Logbook tab. Logged total 34 h and declared 45 h are in red. The sentence says the logbook is 6 h short of the 40 h needed for PPL(A).
+
+![Logbook cross-check](docs/screenshots/06-review-logbook.png)
+
+Regulations search for "medical certificate private pilot". The header says 748 clauses. The line under the box says "Hybrid search: keywords plus meaning (pgvector)". The first hit is `Reg 41(e)`.
+
+![Regulations search](docs/screenshots/07-regulations-search.png)
+
+Audit trail placeholder. The card says "Arriving in phase 2" and describes a SHA-256 chain and a verify command. That command is not in the repo.
+
+![Audit trail placeholder](docs/screenshots/08-audit-placeholder.png)
+
+Applicant form for a new PPL(A) first issue. Nationality is prefilled "Kenyan". Medical class is Class 2. The documents note says PDF, PNG, or JPG, up to 10 MB, synthetic documents only.
+
+![New application](docs/screenshots/09-applicant-create.png)
+
+Applicant list for Brian Otieno Omondi (initials BO). Four of his files: two submitted, one under review, one approved.
+
+![My applications](docs/screenshots/10-applicant-applications.png)
+
+## Local setup
+
+1. PHP 8.4 with `pgsql`, `pdo_pgsql`, `mbstring`, `xml`, `curl`, `zip`, `gd`, `intl`, and `bcmath` (the same extensions as the Docker build stage).
+2. Composer.
+3. Node 24. The Docker build installs it from NodeSource `setup_24.x`. Vite runs `php artisan wayfinder:generate`, so the asset build needs PHP and Node together.
+4. PostgreSQL 17 with the `vector` extension (pgvector).
+5. `poppler-utils`, which provides `pdftotext`.
+
+Then:
+
+```text
+cp .env.example .env
+php artisan key:generate
+```
+
+Create a database named `avco`, and a second database named `avco_test` for tests. User `avco`, password `avco`, host `127.0.0.1`.
+
+```text
+php artisan migrate
+php artisan avco:ingest-regulations
+php artisan db:seed
+npm ci
+npm run build
+php artisan serve
+```
+
+`avco:ingest-regulations` writes embeddings only when `GEMINI_API_KEY` is set and `AVCO_AI_OFFLINE` is not true. Without a key it still loads the clauses, and full-text search works.
+
+Optional, for live AI findings and embeddings: set `GEMINI_API_KEY`, and set `AVCO_TEXT_MODEL=gemini-3.1-flash-lite`.
+
+Queue. A new submission calls `RunComplianceCheck::dispatch` from `ApplicationController::store`. With `QUEUE_CONNECTION=database` (the value in `.env.example`) that job waits until you run `php artisan queue:work`. The seeder calls `ComplianceCheck::run` itself, so the eight demo files already have findings and do not need the worker. Render sets `QUEUE_CONNECTION=sync`, so on the hosted app the job runs inside the web request.
+
+## Demo accounts
+
+Password `password` for every row. These accounts are for the demo only.
+
+| Email | Name | Role |
+| --- | --- | --- |
+| applicant@avco.test | Brian Otieno Omondi | Applicant |
+| applicant2@avco.test | Faith Njeri Mwangi | Applicant |
+| inspector@avco.test | Daniel Kiprop | Inspector |
+| admin@avco.test | Grace Wanjiku | Admin |
+
+The login page prints the first, third, and fourth addresses when `AVCO_SHOW_DEMO_LOGINS` is true. It omits `applicant2@avco.test`.
+
+## Tests
+
+```text
+php artisan test
+```
+
+`phpunit.xml` forces `DB_CONNECTION=pgsql`, `DB_DATABASE=avco_test`, and `AVCO_AI_OFFLINE=true`. Tests do not use SQLite.
+
+## More
+
+- [How it works](docs/HOW_IT_WORKS.md)
+- [Deploy](docs/DEPLOY.md)
+- [Build plan](docs/PLAN.md)
