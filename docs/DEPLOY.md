@@ -10,7 +10,7 @@ Cost for this path is free: a Render Free web service (`plan: free` in `render.y
 
 Create a Neon project in **AWS eu-central-1 (Frankfurt)**, the same region as the Render service below. Neon offers the `vector` extension. The app's migration runs `CREATE EXTENSION IF NOT EXISTS vector`. Neon's owner role is allowed to do that. Use that role. Do not enable the extension by hand.
 
-Copy the **direct** connection string, not the pooled one. The host must not contain `-pooler`. Laravel migrations take a session lock, and the pooler (PgBouncer in transaction mode) drops that lock.
+Copy the **direct** connection string, not the pooled one. The host must not contain `-pooler`. `render.yaml` documents that requirement.
 
 The string looks like this:
 
@@ -84,11 +84,11 @@ The queue connection is `sync` because the free plan has no worker that stays up
 
 Render Free has no persistent disk. Everything under `storage/` is deleted when the service restarts, redeploys, or wakes from sleep. Neon is the part that lasts: users, applications, clauses, sessions, cache.
 
-Uploaded applicant documents live on that disk (`FILESYSTEM_DISK=local`, which is `storage/app/private`). They vanish on restart. The database rows that point at them remain, so those downloads 404 until the files exist again.
+Uploaded applicant documents live on that disk (`FILESYSTEM_DISK=local`, which is `storage/app/private`). They vanish on restart. The database rows that point at them remain, so those downloads return 404 until the files exist again. On every boot `docker/start.sh` runs `php artisan avco:restore-demo-files`, which redraws each seeded PNG whose file is missing, using the `known_fields` stored on its row. It never deletes applications, and a second run does nothing. Applicant uploads cannot be redrawn.
 
 The demo seeder is safe to run more than once. It does not duplicate the four accounts (`updateOrCreate` on email). It deletes every application (the database cascades documents, findings, and status changes) and deletes the `applications` directory, then creates the eight synthetic applications and their PNG files again. Clauses are left in place.
 
-`docker/start.sh` runs that seeder only when `AVCO_SEED_DEMO=true` and the users table is empty. That is the first boot against an empty Neon database. A later restart still has those users, so it does not seed again and does not wipe a demo you were in the middle of. The seeded PNGs are gone with the disk anyway.
+`docker/start.sh` runs that seeder only when `AVCO_SEED_DEMO=true` and the users table is empty. That is the first boot against an empty Neon database. A later restart still has those users, so it does not seed again and does not wipe a demo you were in the middle of. The seeded PNGs are redrawn by `avco:restore-demo-files`.
 
 To regenerate the demo pictures, open a shell on the service and run:
 

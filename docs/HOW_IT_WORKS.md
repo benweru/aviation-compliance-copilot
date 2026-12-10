@@ -49,9 +49,9 @@ The first visit loads `resources/views/app.blade.php`. That template pulls in th
 | `app/Services/Compliance` | `ComplianceCheck`, `FieldExtractor`, `RuleChecks`, `CitationVerifier`, `NameMatcher` |
 | `app/Services/Workflow` | `ApplicationWorkflow`, the only writer of status |
 | `app/Services/Demo` | `SyntheticDocumentFactory`, PNG fixtures for the seed |
-| `app/Services/LlmGateway.php` | The only door to the model. No other class calls `laravel/ai`. |
+| `app/Services/LlmGateway.php` | The only call to the model. `FieldExtractor` uses `laravel/ai` file helpers (`Image::fromPath`, `Document::fromPath`) to attach the upload, then passes that attachment to `LlmGateway::structured`. |
 | `app/Jobs` | `RunComplianceCheck` |
-| `app/Console/Commands` | `avco:ingest-regulations` (`IngestRegulations.php`) |
+| `app/Console/Commands` | `avco:ingest-regulations` (`IngestRegulations.php`), `avco:restore-demo-files` (`RestoreDemoFiles.php`) |
 | `database/migrations` | Starter tables (users, sessions, cache, jobs, passkeys, two-factor) plus AvCo's role column, `clauses` (`vector(768)`, generated `tsvector`), `applications`, `application_documents`, `findings`, and `status_changes` |
 | `database/seeders` | Four demo users and eight synthetic applications |
 | `resources/js/pages` | Inertia pages: queue, review, applications, regulations, audit, evaluation, auth, settings |
@@ -77,7 +77,7 @@ Ingest, in order:
 - Titles come from the arrangement of regulations: part, subheading, heading, and lines that wrap.
 - A new regulation starts only when the number is the next expected integer. That skips numbered lists inside a regulation.
 - Parsing stops at the first schedule line (`FIRST SCHEDULE` and the other named schedules). Schedules are not clauses.
-- A regulation is split into clauses. If at least two numbered parts `(1)`, `(2)`, … are found in order, each becomes `Reg 42(1)` shape, and the lead-in sentence is kept only on the first. Otherwise, if at least two lettered parts `(a)`, `(b)`, … are found in order, each becomes `Reg 41(a)` shape, and the lead-in sentence is copied onto every letter. Otherwise the whole regulation is one clause (`Reg 9`). The marker walker expects the next marker in order, so `(i)` is not read as the letter i.
+- A regulation is split into clauses. If at least two numbered parts `(1)`, `(2)`, … are found in order, each becomes `Reg 42(1)` shape, and the lead-in sentence is kept only on the first. Otherwise, if at least two lettered parts `(a)`, `(b)`, … are found in order, each becomes `Reg 41(a)` shape, and the lead-in sentence is copied onto every letter. Otherwise the whole regulation is one clause (`Reg 9`). The marker walker starts a new part only when a line begins with the next expected marker. An `(i)` that is not that next marker is not the letter i. When the expected letter is i, `(i)` is stored. This PDF stores `Reg 41(i)` and `Reg 47(i)`.
 - Upsert: `Clause::updateOrCreate` on `source` plus `clause_ref`. `--fresh` deletes that source first. A second run does not duplicate rows. `RegulationIngestionTest::test_ingesting_again_does_not_duplicate_rows` covers that.
 - Embeddings are 768 floats (`config/avco.php` `embedding_dimensions`, column `vector(768)`). They are skipped when `--no-embed` is set or `LlmGateway::isOnline()` is false. Missing rows are sent in chunks of 50. The text sent is `"{clause_ref} {heading}\n{text}"`. If `embed()` returns null, the command sleeps 20 seconds and tries again. That retry loop runs at most 6 times. If it is still null, ingest stops and the remaining clauses stay full-text only.
 
@@ -106,11 +106,12 @@ Checked against `ApplicationStatus.php`, `ApplicationWorkflow.php`, `QueueContro
 | Approved | none (final) |
 | Rejected | none (final) |
 
+- `claim` and `decide` first re-read the application with `SELECT … FOR UPDATE` (`lockInto`) and copy the locked row onto the model, so a stale page cannot win: a second inspector claiming the same file, or a second decision, throws `InvalidTransition` once the first one commits. `WorkflowTest` covers both with a stale second model.
 - `claim` sets `inspector_id` and `claimed_at`, then moves Submitted to Under review. The only allowed move into Under review is from Submitted, so claiming a final file throws `InvalidTransition`. The database change is one transaction, so a failed move does not keep the inspector id.
-- `claimNext` selects the oldest `submitted` row with `inspector_id` null, `orderBy('submitted_at')`, `lockForUpdate()`, inside a transaction, then calls `claim`. Two inspectors cannot take the same row: the second transaction waits on the lock, then the row no longer matches. `test_claim_next_takes_the_oldest_submitted_application_then_stops` checks oldest-first and that a further call returns null when nothing is left. It does not start two PHP processes.
+- `claimNext` selects the oldest `submitted` row with `inspector_id` null, `orderBy('submitted_at')`, `lockForUpdate()`, inside a transaction, then calls `claim`. Two inspectors cannot take the same row: the second transaction waits on the lock, then the row no longer matches. `test_claim_next_takes_the_oldest_submitted_application_then_stops` checks oldest-first and that a further call returns null when nothing is left. It does not start two PHP processes. The stale-model tests for `claim` and `decide` cover the same lock from the other side.
 - `decide` requires a reason of at least 10 characters in the service (after trim) and again in `DecisionRequest` (10 to 2000). Final decisions set `decided_at`. Info requested clears it, because `isFinal()` is false.
 - Every move writes `status_changes`. Submit writes one with `from_status` null.
-- References look like `PEL-2026-04801`. `nextReference` takes the highest `PEL-{year}-` reference and adds one. When that year has no row, the number starts at 4801.
+- References look like `PEL-2026-04801`. `nextReference` first takes a Postgres advisory lock for the year (`pg_advisory_xact_lock`, released at commit), so two submissions at the same moment cannot read the same last number. Then it takes the highest `PEL-{year}-` reference and adds one. When that year has no row, the number starts at 4801.
 - SLA is 10 days (`config/avco.php` `sla_days`). The queue and the review header show days waiting against that number, and the queue prints "overdue" when an open file is past it. Nothing auto-rejects.
 
 Honest gap: the enum allows Info requested → Submitted. Nothing in `ApplicationController` performs that move. `DecisionFooter` only posts `info_requested`. The return trip is not built.
@@ -194,7 +195,7 @@ The review screen does not show the status timeline. `ReviewController::show` pa
 | Risk | Control | Where |
 | --- | --- | --- |
 | Broken access control | A policy on each action. Applicants see only their own rows (`ApplicationController::index` filters on `applicant_id`, and `ApplicationPolicy::view` allows the owner or an inspector). Applicants cannot claim or decide. Only the claimer or an admin can decide. Documents use the same `view` policy. Guests are redirected to login. | `app/Policies/ApplicationPolicy.php`, `Gate::authorize` in the controllers, `DecisionRequest::authorize`, `tests/Feature/ApplicationPolicyTest.php` |
-| Prompt injection in an upload or in form text | Instructions say the document and `<application_data>` are untrusted. No tools. A fixed JSON schema. Server-side validation and `strip_tags`. A failed or rejected model call cannot change status and cannot raise `blocking`. | `FieldExtractor`, `ComplianceCheck`, `LlmGateway` |
+| Prompt injection in an upload or in form text | Instructions say the document and `<application_data>` are untrusted. No tools. A fixed JSON schema. Before the declared facts and rule lines go into the prompt, `<` and `>` are replaced with `&lt;` and `&gt;` (`ComplianceCheck`), so text such as `</application_data>` in a name cannot close the data wrapper and pose as instructions. Server-side validation and `strip_tags`. A failed or rejected model call cannot change status and cannot raise `blocking`. | `FieldExtractor`, `ComplianceCheck`, `LlmGateway` |
 | Hallucinated citations | The ref must exist. An AI ref must be in the retrieved list or the finding is dropped. A quote under 30 characters, or under 90% `similar_text`, stays visible but is marked not verified, and the stored quote is the real excerpt. | `CitationVerifier`, `ComplianceCheck` |
 | File upload abuse | `mimetypes` sniffs content (`application/pdf`, `image/png`, `image/jpeg`), not the extension. Max 10240 KB (10 MB). The stored name is 32 random characters plus the guessed extension, under `applications/{reference}/` on the `local` disk. That disk's root is `storage/app/private`. Download goes through `DocumentController` (the `view` policy, `nosniff`, and a CSP of `default-src 'none'; img-src 'self'; style-src 'unsafe-inline'`). | `StoreApplicationRequest`, `ApplicationWorkflow::storeDocument`, `config/filesystems.php`, `DocumentController` |
 | Brute force | Fortify login limiter: 5 per minute per email and IP. Two-factor: 5 per minute. Passkeys: 10 per minute. POST throttles: applications 10/min, claim, claim-next, and decide 30/min, re-check 10/min, password update 6/min. | `FortifyServiceProvider`, `config/fortify.php`, `routes/web.php`, `routes/settings.php` |
@@ -229,14 +230,14 @@ If a live call throws, `LlmGateway` returns null, that one run is recorded as of
 - Regulation 42 in the PDF prints sub-regulations (1), (3), and (4). There is no sub-regulation (2). Paragraph (3) refers to "sub-regulation (2)", but that paragraph is not in the file. The numbered splitter only opens a new part when the next integer is at the start of a line, in order, so (3) and (4) do not become their own numbered clauses. The lettered splitter then stores `Reg 42(a)` through `Reg 42(g)`. The comments in `RegulationParser` that say `Reg 42(1)` and `Reg 42(2)` are examples of the ref shape, not rows this PDF produced.
 - No OCR. A scanned PDF or image needs the model. Offline, an image yields null fields. A text PDF gets the label parser.
 - Demo accounts, password `password`, registration off. Not for a real authority.
-- Render Free disk is ephemeral (`docs/DEPLOY.md`). Uploaded files and seeded PNGs disappear on restart. Neon keeps the rows, so downloads 404 until the files exist again.
+- Render Free disk is ephemeral (`docs/DEPLOY.md`). Uploaded files and seeded PNGs disappear on restart. Neon keeps the rows. A missing file returns 404 (not a 500) from `DocumentController`, the document panel says the file is not on the server, and `docker/start.sh` runs `php artisan avco:restore-demo-files` on every boot to redraw the seeded PNGs from their stored `known_fields`. Real uploads cannot be redrawn.
 - The free Gemini tier makes ingest sleep and retry. `AVCO_SEED_PAUSE` pauses between seeded applications when the key is on. The default is 0, so the pause is off unless you set it.
 - `info_requested` → `submitted` is allowed by the enum and is not wired to a screen.
 - The review `history` prop is unused. The timeline is on the applicant page.
 - The audit hash chain and the 36-case evaluation are placeholder pages. They are not built.
 - On a laptop the queue connection in `.env.example` is `database`, so a new submission waits for `php artisan queue:work`. Render sets `sync` because the free plan has no worker (`render.yaml`).
 - This PDF currently ingests as 748 clauses. That is a result, not a constant. The test only asserts more than 200.
-- Starter-kit `dark:` classes remain in a few components. `resources/css/app.css` has no `.dark` block and no theme toggle. The app is light. The two-factor modal sets its appearance to the string `'light'`.
+- Starter-kit `dark:` classes remain in a few components. `resources/css/app.css` has no `.dark` block and no theme toggle, and `app.css` ties the `dark` variant to a `.dark` class that is never set, so those utilities never apply, even when the operating system prefers dark. Design tokens on `:root` stay the light palette. The two-factor modal sets its appearance to the string `'light'`. `resources/js/components/ui/sonner.tsx` sets `theme="light"`.
 
 ## Likely interview questions
 

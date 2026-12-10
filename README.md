@@ -24,11 +24,11 @@ An inspector's co-pilot for a civil aviation authority. It reads a personnel-lic
 
 ## Stack
 
-Laravel 13, PHP 8.4 (`composer.json` allows `^8.3`; the Docker image is `php:8.4`), Inertia v3, React 19, TypeScript, shadcn/ui, Tailwind v4, PostgreSQL 17 with pgvector, `laravel/ai` behind `app/Services/LlmGateway.php`, and Vite. Light theme only.
+Laravel 13, PHP 8.4 (`composer.json` allows `^8.3`; the Docker image is `php:8.4`), Inertia v3, React 19, TypeScript, shadcn/ui, Tailwind v4, PostgreSQL 17 with pgvector, `laravel/ai` model calls through `app/Services/LlmGateway.php`, and Vite. Design tokens are the light palette. See Design.
 
 ## Design
 
-Light only. `resources/css/app.css` sets colours on `:root` and has no `.dark` block. Leftover `dark:` classes in starter components do nothing, and there is no theme toggle.
+`resources/css/app.css` sets colours on `:root` and has no `.dark` block and no theme toggle. Leftover `dark:` classes in starter components never apply: `app.css` ties the `dark` variant to a `.dark` class that the app never sets (`@custom-variant dark`). The two-factor modal forces appearance `'light'`, and `resources/js/components/ui/sonner.tsx` sets `theme="light"`.
 
 Navy `#194271` is `--primary`. The font is Geist. Body text is 15px with a 24px line height.
 
