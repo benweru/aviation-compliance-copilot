@@ -21,12 +21,13 @@ class RunComplianceCheck implements ShouldQueue
     {
         $application = Application::find($this->applicationId);
         if ($application) {
-            $check->run($application);
+            $result = $check->run($application);
             $application->refresh();
 
             $audit->record('check.completed', null, $application, [
                 'reference' => $application->reference,
-                'check_run_id' => $application->last_check_run_id,
+                // The id this run wrote, not whatever a concurrent run left on the row.
+                'check_run_id' => $result['run_id'],
             ]);
         }
     }

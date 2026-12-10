@@ -60,9 +60,9 @@ Out of scope: visual restyle, new layers, dark mode, a page CSP, `trustProxies`,
 
 Checked and rejected: "fixture and eval_runs migration missing" (both exist: `database/evals/`, `2026_12_11_000000_create_eval_runs_table.php`); "POST not limited to inspectors" (`can:viewAny` is inspector/admin only and `EvaluationPageTest` covers applicant 403).
 
+Fixed: the runner now throws if the AI is still online after forcing offline, and every run uses its own temporary storage root (`EvaluationRunnerTest`).
+
 Open:
-1. High: `EvaluationRunner` should refuse to run when `LlmGateway::isOnline()` is true unless offline is forced, so an eval never calls the model.
-2. High: file cleanup deletes `applications/{reference}`; give eval runs their own storage root and clean up in a separate `finally`.
 3. Medium: restore the caller's `Carbon::getTestNow()` instead of clearing it.
 4. Medium: citation accuracy should match refs one-to-one when a code has several expected refs; report N/A when there are no true positives.
 5. Medium: an injection case should pass only when it also has no missing findings or citation errors.
@@ -70,3 +70,14 @@ Open:
 ## Step 2 review (gpt-6.2-sol-medium), open follow-ups
 1. Medium: `resubmit` dispatches the re-check after commit; if a sync run throws, the status has already changed. Make the re-check retryable.
 2. Medium: `ReviewPresenter` uses `Carbon::parse`, which accepts relative strings; validate `Y-m-d` strictly.
+
+## Phase 2B audit trail review (gpt-6.2-sol-medium)
+Fixed (tests first): free-text reasons and notes removed from the immutable payload; `check.completed` records the run id the check returned; payload keys sorted with `SORT_STRING`.
+
+Open, medium:
+1. `check.completed` is written after the check transaction, not inside it. A failed audit write leaves a completed check without an event.
+2. `{}` versus `[]` is not distinguished by the canonical JSON (payloads are flat scalars today).
+3. `actor_id` has `ON DELETE SET NULL`, which the trigger would block; users are never deleted in this app. Use RESTRICT if that changes.
+4. `document.viewed` is recorded before streaming starts; it means "authorised access requested".
+5. `/audit` uses `can:viewAny` (inspector/admin only; `AuditTrailTest` checks applicants get 403). A dedicated ability would be clearer.
+6. Hash fields are joined with `|`; action and subject type are fixed strings in code, so no collision today. Length-prefix them if user input is ever allowed there.

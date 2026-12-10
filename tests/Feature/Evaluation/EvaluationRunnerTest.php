@@ -23,6 +23,17 @@ class EvaluationRunnerTest extends TestCase
         $this->ingestRegulations();
     }
 
+    public function test_eval_files_use_their_own_folder_and_the_real_disk_is_restored(): void
+    {
+        $root = config('filesystems.disks.local.root');
+        $before = glob(sys_get_temp_dir().'/avco-eval-*') ?: [];
+
+        app(EvaluationRunner::class)->run();
+
+        $this->assertSame($root, config('filesystems.disks.local.root'));
+        $this->assertSame($before, glob(sys_get_temp_dir().'/avco-eval-*') ?: []);
+    }
+
     public function test_offline_run_has_perfect_precision_and_recall(): void
     {
         $run = app(EvaluationRunner::class)->run();

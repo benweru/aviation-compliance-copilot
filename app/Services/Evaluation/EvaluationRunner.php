@@ -10,6 +10,7 @@ use App\Services\Workflow\ApplicationWorkflow;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -49,12 +50,21 @@ class EvaluationRunner
     public function run(): array
     {
         $previousOffline = config('avco.llm.offline');
-        config(['avco.llm.offline' => true]);
+        $previousRoot = config('filesystems.disks.local.root');
+
+        // Eval files go to their own temporary folder, so they can never touch real uploads.
+        $evalRoot = sys_get_temp_dir().'/avco-eval-'.bin2hex(random_bytes(6));
+        config(['avco.llm.offline' => true, 'filesystems.disks.local.root' => $evalRoot]);
+        Storage::forgetDisk('local');
 
         $results = [];
 
         try {
-            $mode = $this->gateway->isOnline() ? 'live' : 'offline';
+            // Evaluation must be deterministic and must never call a model.
+            if ($this->gateway->isOnline()) {
+                throw new \RuntimeException('Evaluation must run with the AI offline.');
+            }
+            $mode = 'offline';
 
             foreach (self::cases() as $case) {
                 $results[] = $this->runCase($case);
@@ -65,7 +75,9 @@ class EvaluationRunner
                 'results' => $results,
             ];
         } finally {
-            config(['avco.llm.offline' => $previousOffline]);
+            config(['avco.llm.offline' => $previousOffline, 'filesystems.disks.local.root' => $previousRoot]);
+            Storage::forgetDisk('local');
+            File::deleteDirectory($evalRoot);
             Carbon::setTestNow();
         }
     }
@@ -75,7 +87,6 @@ class EvaluationRunner
     {
         // Save transaction depth so rollback never drops RefreshDatabase's outer transaction.
         $level = DB::transactionLevel();
-        $storageDir = null;
 
         try {
             DB::beginTransaction();
@@ -84,7 +95,6 @@ class EvaluationRunner
             Carbon::setTestNow(Carbon::parse($case['submitted_at']));
 
             $application = $this->workflow->submit($applicant, $case['declared'], []);
-            $storageDir = 'applications/'.$application->reference;
 
             $pngBytes = base64_decode(self::ONE_PIXEL_PNG);
             foreach ($case['documents'] as $type => $knownFields) {
@@ -121,10 +131,6 @@ class EvaluationRunner
             }
 
             Carbon::setTestNow();
-
-            if ($storageDir !== null) {
-                Storage::disk('local')->deleteDirectory($storageDir);
-            }
         }
     }
 }

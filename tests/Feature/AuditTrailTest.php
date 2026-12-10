@@ -24,6 +24,14 @@ class AuditTrailTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_numeric_looking_payload_keys_survive_the_jsonb_round_trip(): void
+    {
+        $subject = User::factory()->create();
+        app(AuditLog::class)->record('test.keys', $subject, $subject, ['10' => 'a', '9' => 'b', '1e1' => 'c', 'x' => ['2' => 1, '10' => 2]]);
+
+        $this->assertNull(app(AuditLog::class)->verify());
+    }
+
     public function test_each_event_stores_the_previous_hash(): void
     {
         $audit = app(AuditLog::class);
@@ -163,11 +171,9 @@ class AuditTrailTest extends TestCase
 
         $this->assertSame(LicenceType::PplA->value, $events[0]->payload['licence_type']);
         $this->assertSame(ApplicationStatus::InfoRequested->value, $events[2]->payload['to']);
-        $this->assertSame(
-            'Please provide clarification on solo cross-country hours.',
-            $events[2]->payload['reason'],
-        );
-        $this->assertSame('Clarified logbook page 14.', $events[3]->payload['note']);
+        // Free text can hold personal data and the log can never be edited, so it stays out.
+        $this->assertArrayNotHasKey('reason', $events[2]->payload);
+        $this->assertArrayNotHasKey('note', $events[3]->payload);
         $this->assertNull(app(AuditLog::class)->verify());
     }
 

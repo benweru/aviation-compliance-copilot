@@ -142,7 +142,6 @@ class ApplicationWorkflow
             $this->audit->record('application.decided', $inspector, $application, [
                 'reference' => $application->reference,
                 'to' => $decision->value,
-                'reason' => trim($reason),
             ]);
 
             return $application;
@@ -176,7 +175,6 @@ class ApplicationWorkflow
 
             $this->audit->record('application.resubmitted', $applicant, $application, [
                 'reference' => $application->reference,
-                'note' => $note ?? '',
             ]);
 
             return $application;

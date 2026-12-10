@@ -135,7 +135,8 @@ class AuditLog
      */
     private function sortKeysRecursively(array $value): array
     {
-        ksort($value);
+        // SORT_STRING: plain byte order, so keys like "10" and "9" sort the same way every time.
+        ksort($value, SORT_STRING);
 
         foreach ($value as $key => $item) {
             if (is_array($item)) {
