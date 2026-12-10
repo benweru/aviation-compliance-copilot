@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ApplicationController;
+use App\Http\Controllers\AuditController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\EvaluationController;
 use App\Http\Controllers\HomeController;
@@ -36,8 +37,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('documents/{document}', [DocumentController::class, 'show'])->name('documents.show');
     Route::get('regulations', [RegulationController::class, 'index'])->name('regulations.index');
 
-    // Phase 2 placeholders
-    Route::inertia('audit', 'audit/index')->middleware('can:viewAny,'.Application::class)->name('audit.index');
+    // Audit trail
+    Route::get('audit', [AuditController::class, 'index'])
+        ->middleware('can:viewAny,'.Application::class)
+        ->name('audit.index');
 
     // Evaluation
     Route::get('evaluation', [EvaluationController::class, 'index'])

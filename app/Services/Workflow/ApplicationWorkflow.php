@@ -10,6 +10,7 @@ use App\Jobs\RunComplianceCheck;
 use App\Models\Application;
 use App\Models\ApplicationDocument;
 use App\Models\User;
+use App\Services\Audit\AuditLog;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +24,8 @@ use InvalidArgumentException;
  */
 class ApplicationWorkflow
 {
+    public function __construct(private AuditLog $audit) {}
+
     /**
      * @param  array<string, mixed>  $declared  validated form fields
      * @param  array<string, UploadedFile>  $files  keyed by DocumentType value
@@ -47,6 +50,11 @@ class ApplicationWorkflow
                 'from_status' => null,
                 'to_status' => ApplicationStatus::Submitted,
                 'actor_id' => $applicant->id,
+            ]);
+
+            $this->audit->record('application.submitted', $applicant, $application, [
+                'reference' => $application->reference,
+                'licence_type' => $application->licence_type->value,
             ]);
 
             return $application;
@@ -84,6 +92,10 @@ class ApplicationWorkflow
 
             $application->forceFill(['inspector_id' => $inspector->id, 'claimed_at' => now()]);
             $this->transition($application, ApplicationStatus::UnderReview, $inspector);
+
+            $this->audit->record('application.claimed', $inspector, $application, [
+                'reference' => $application->reference,
+            ]);
 
             return $application;
         });
@@ -127,6 +139,12 @@ class ApplicationWorkflow
             ]);
             $this->transition($application, $decision, $inspector, trim($reason));
 
+            $this->audit->record('application.decided', $inspector, $application, [
+                'reference' => $application->reference,
+                'to' => $decision->value,
+                'reason' => trim($reason),
+            ]);
+
             return $application;
         });
     }
@@ -155,6 +173,11 @@ class ApplicationWorkflow
                 'decision_reason' => null,
             ]);
             $this->transition($application, ApplicationStatus::Submitted, $applicant, $note);
+
+            $this->audit->record('application.resubmitted', $applicant, $application, [
+                'reference' => $application->reference,
+                'note' => $note ?? '',
+            ]);
 
             return $application;
         });
