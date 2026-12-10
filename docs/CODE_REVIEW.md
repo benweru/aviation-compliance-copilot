@@ -55,3 +55,18 @@ Tests first. Then `php artisan test`, `npm run types:check`, and `npm run build`
 12. **Comments only.** One line in `SecurityHeaders` on why there is no page CSP. One line on the store action that `sync` runs the check inside the request. Leave the unused review `history` prop unless you also drop the query and the TypeScript prop together.
 
 Out of scope: visual restyle, new layers, dark mode, a page CSP, `trustProxies`, `.env`, and git. `docs/CODE_REVIEW.md` was not written.
+
+## Phase 2A evaluation review (gpt-6.2-sol-medium), open follow-ups
+
+Checked and rejected: "fixture and eval_runs migration missing" (both exist: `database/evals/`, `2026_12_11_000000_create_eval_runs_table.php`); "POST not limited to inspectors" (`can:viewAny` is inspector/admin only and `EvaluationPageTest` covers applicant 403).
+
+Open:
+1. High: `EvaluationRunner` should refuse to run when `LlmGateway::isOnline()` is true unless offline is forced, so an eval never calls the model.
+2. High: file cleanup deletes `applications/{reference}`; give eval runs their own storage root and clean up in a separate `finally`.
+3. Medium: restore the caller's `Carbon::getTestNow()` instead of clearing it.
+4. Medium: citation accuracy should match refs one-to-one when a code has several expected refs; report N/A when there are no true positives.
+5. Medium: an injection case should pass only when it also has no missing findings or citation errors.
+
+## Step 2 review (gpt-6.2-sol-medium), open follow-ups
+1. Medium: `resubmit` dispatches the re-check after commit; if a sync run throws, the status has already changed. Make the re-check retryable.
+2. Medium: `ReviewPresenter` uses `Carbon::parse`, which accepts relative strings; validate `Y-m-d` strictly.
