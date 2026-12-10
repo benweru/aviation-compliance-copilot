@@ -1,4 +1,4 @@
-import { usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { AvcoSidebar } from '@/components/avco/avco-sidebar';
@@ -6,7 +6,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/s
 import type { BreadcrumbItem } from '@/types';
 
 /**
- * The signed-in shell: hover-to-expand sidebar on the left, page on the right.
+ * The signed-in shell: hover- or focus-to-expand sidebar on the left, page on the right.
  * Flash messages from the server ("success" / "error") show as toasts.
  */
 export default function AppLayout({
@@ -18,30 +18,73 @@ export default function AppLayout({
     const [hovered, setHovered] = useState(false);
     const closeTimer = useRef<number | null>(null);
     const { flash } = usePage().props;
+    const flashRef = useRef(flash);
+    flashRef.current = flash;
 
     useEffect(() => {
-        if (flash?.success) {
-            toast.success(flash.success);
-        }
-        if (flash?.error) {
-            toast.error(flash.error);
-        }
-    }, [flash?.success, flash?.error]);
+        const show = (message: { success?: string | null; error?: string | null } | undefined) => {
+            if (message?.success) {
+                toast.success(message.success);
+            }
+            if (message?.error) {
+                toast.error(message.error);
+            }
+        };
+
+        // A full page load is not an Inertia visit, so it never emits "success".
+        show(flashRef.current);
+
+        return router.on('success', (event) => {
+            show(event.detail.page.props.flash);
+        });
+    }, []);
+
+    useEffect(() => {
+        return () => {
+            if (closeTimer.current) {
+                window.clearTimeout(closeTimer.current);
+            }
+        };
+    }, []);
 
     const open = () => {
         if (closeTimer.current) {
             window.clearTimeout(closeTimer.current);
+            closeTimer.current = null;
         }
         setHovered(true);
     };
     // A short delay stops the sidebar flickering when the pointer grazes its edge.
     const close = () => {
-        closeTimer.current = window.setTimeout(() => setHovered(false), 120);
+        if (closeTimer.current) {
+            window.clearTimeout(closeTimer.current);
+        }
+        closeTimer.current = window.setTimeout(() => {
+            closeTimer.current = null;
+            setHovered(false);
+        }, 120);
+    };
+
+    const closeIfFocusLeft = (event: React.FocusEvent<HTMLDivElement>) => {
+        const next = event.relatedTarget;
+        if (next instanceof Node && event.currentTarget.contains(next)) {
+            return;
+        }
+        // The account menu is portaled to document.body, outside the sidebar div.
+        if (next instanceof Element && next.closest('[data-slot="dropdown-menu-content"]')) {
+            return;
+        }
+        close();
     };
 
     return (
         <SidebarProvider open={hovered} onOpenChange={setHovered} persist={false}>
-            <AvcoSidebar onMouseEnter={open} onMouseLeave={close} />
+            <AvcoSidebar
+                onMouseEnter={open}
+                onMouseLeave={close}
+                onFocus={open}
+                onBlur={closeIfFocusLeft}
+            />
             <SidebarInset className="min-w-0">
                 <div className="p-3 md:hidden">
                     <SidebarTrigger />

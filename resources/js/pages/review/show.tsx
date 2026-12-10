@@ -7,7 +7,7 @@ import { FieldsPane } from '@/components/avco/review/fields-pane';
 import { FindingsPane } from '@/components/avco/review/findings-pane';
 import { LogbookPane } from '@/components/avco/review/logbook-pane';
 import { StatusPill } from '@/components/avco/status-dot';
-import { TextTabs } from '@/components/avco/text-tabs';
+import { tabButtonId, tabPanelId, TextTabs } from '@/components/avco/text-tabs';
 import { formatDate } from '@/lib/format';
 import type {
     ApplicationSummary,
@@ -107,8 +107,10 @@ export default function Show({
                             ]}
                         />
                         <div
+                            id={tabPanelId(tab)}
                             className="min-h-0 flex-1 overflow-y-auto pt-4"
                             role="tabpanel"
+                            aria-labelledby={tabButtonId(tab)}
                         >
                             {tab === 'findings' && (
                                 <FindingsPane

@@ -49,11 +49,14 @@ const applicantItems: Item[] = [
 ];
 
 /**
- * Left navigation. Collapsed to icons by default; expands on hover and floats
- * over the page (the layout passes hover state into SidebarProvider).
+ * Left navigation. Collapsed to icons by default; expands on hover or focus
+ * and floats over the page (the layout passes that state into SidebarProvider).
  */
 export function AvcoSidebar(
-    props: Pick<React.ComponentProps<'div'>, 'onMouseEnter' | 'onMouseLeave'>,
+    props: Pick<
+        React.ComponentProps<'div'>,
+        'onMouseEnter' | 'onMouseLeave' | 'onFocus' | 'onBlur'
+    >,
 ) {
     const { auth, ai } = usePage().props;
     const { url } = usePage();
@@ -89,33 +92,39 @@ export function AvcoSidebar(
             </SidebarHeader>
 
             <SidebarContent>
-                <SidebarGroup className="gap-1">
-                    <SidebarMenu className="gap-1">
-                        {items.map((item) => {
-                            const active = isActive(item.href);
+                <nav aria-label="Primary">
+                    <SidebarGroup className="gap-1">
+                        <SidebarMenu className="gap-1">
+                            {items.map((item) => {
+                                const active = isActive(item.href);
 
-                            return (
-                                <SidebarMenuItem key={item.href}>
-                                    <SidebarMenuButton
-                                        asChild
-                                        isActive={active}
-                                        tooltip={expanded ? undefined : item.title}
-                                        className={cn(
-                                            'relative h-10 text-[14px] text-muted-foreground data-[active=true]:bg-white data-[active=true]:text-primary',
-                                            active &&
-                                                'before:absolute before:top-2 before:bottom-2 before:left-0 before:w-0.5 before:rounded-full before:bg-ring',
-                                        )}
-                                    >
-                                        <Link href={item.href} prefetch>
-                                            <item.icon />
-                                            <span>{item.title}</span>
-                                        </Link>
-                                    </SidebarMenuButton>
-                                </SidebarMenuItem>
-                            );
-                        })}
-                    </SidebarMenu>
-                </SidebarGroup>
+                                return (
+                                    <SidebarMenuItem key={item.href}>
+                                        <SidebarMenuButton
+                                            asChild
+                                            isActive={active}
+                                            tooltip={expanded ? undefined : item.title}
+                                            className={cn(
+                                                'relative h-10 text-[14px] text-muted-foreground data-[active=true]:bg-white data-[active=true]:text-primary',
+                                                active &&
+                                                    'before:absolute before:top-2 before:bottom-2 before:left-0 before:w-0.5 before:rounded-full before:bg-ring',
+                                            )}
+                                        >
+                                            <Link
+                                                href={item.href}
+                                                prefetch
+                                                aria-current={active ? 'page' : undefined}
+                                            >
+                                                <item.icon />
+                                                <span>{item.title}</span>
+                                            </Link>
+                                        </SidebarMenuButton>
+                                    </SidebarMenuItem>
+                                );
+                            })}
+                        </SidebarMenu>
+                    </SidebarGroup>
+                </nav>
             </SidebarContent>
 
             <SidebarFooter className="gap-3 pb-4">

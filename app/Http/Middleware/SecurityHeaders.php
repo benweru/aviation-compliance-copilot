@@ -13,6 +13,7 @@ class SecurityHeaders
     {
         $response = $next($request);
 
+        // No page CSP: file responses set their own, and Vite would need a nonce.
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');

@@ -83,6 +83,7 @@ export function DocumentPanel({ documents }: { documents: DocumentItem[] }) {
                             <button
                                 key={doc.id}
                                 type="button"
+                                aria-current={i === index ? 'true' : undefined}
                                 onClick={() => {
                                     setIndex(i);
                                     setImageMissing(false);

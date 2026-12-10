@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\InvalidTransition;
 use App\Http\Presenters\ApplicationPresenter;
+use App\Http\Requests\ResubmitRequest;
 use App\Http\Requests\StoreApplicationRequest;
 use App\Jobs\RunComplianceCheck;
 use App\Models\Application;
@@ -18,6 +20,8 @@ class ApplicationController extends Controller
 {
     public function index(Request $request): Response
     {
+        Gate::authorize('viewList', Application::class);
+
         $user = $request->user();
 
         $applications = Application::query()
@@ -44,7 +48,7 @@ class ApplicationController extends Controller
     {
         $application = $workflow->submit($request->user(), $request->declared(), $request->documents());
 
-        // Pre-check in the background (database queue). Inspectors can also re-run it.
+        // sync runs the compliance check inside this request; a real queue runs it after.
         RunComplianceCheck::dispatch($application->id);
 
         return redirect()->route('applications.show', $application)
@@ -62,5 +66,17 @@ class ApplicationController extends Controller
             'documents' => $application->documents->map(fn ($d) => ApplicationPresenter::document($d)),
             'history' => $application->statusChanges->map(fn ($c) => ApplicationPresenter::history($c)),
         ]);
+    }
+
+    public function resubmit(ResubmitRequest $request, Application $application, ApplicationWorkflow $workflow): RedirectResponse
+    {
+        try {
+            $workflow->resubmit($application, $request->user(), $request->validated('note'));
+        } catch (InvalidTransition $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('applications.show', $application)
+            ->with('success', "Application {$application->reference} resubmitted.");
     }
 }

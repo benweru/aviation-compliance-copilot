@@ -4,9 +4,12 @@ namespace Tests\Feature;
 
 use App\Enums\ApplicationStatus;
 use App\Exceptions\InvalidTransition;
+use App\Jobs\RunComplianceCheck;
+use App\Models\Application;
 use App\Models\User;
 use App\Services\Workflow\ApplicationWorkflow;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
 use InvalidArgumentException;
 use Tests\Concerns\CreatesApplications;
 use Tests\TestCase;
@@ -237,5 +240,185 @@ class WorkflowTest extends TestCase
             ((int) substr($first->reference, -5)) + 1,
             (int) substr($second->reference, -5),
         );
+    }
+
+    public function test_an_applicant_resubmits_after_information_is_requested(): void
+    {
+        Bus::fake();
+
+        $applicant = User::factory()->applicant()->create();
+        $inspector = User::factory()->inspector()->create();
+        $workflow = app(ApplicationWorkflow::class);
+        $application = $this->submitApplication($applicant);
+        $note = 'Solo cross-country was 6.2 hours, flown on 12 May.';
+
+        $workflow->claim($application, $inspector);
+        $workflow->decide(
+            $application,
+            $inspector,
+            ApplicationStatus::InfoRequested,
+            'Please confirm the solo cross-country hours.',
+        );
+
+        $this->actingAs($applicant)
+            ->post(route('applications.resubmit', $application), ['note' => $note])
+            ->assertRedirect(route('applications.show', $application));
+
+        $fresh = $application->fresh();
+        $this->assertSame(ApplicationStatus::Submitted, $fresh->status);
+        $this->assertNull($fresh->inspector_id);
+        $this->assertNull($fresh->claimed_at);
+        $this->assertNull($fresh->decided_at);
+        $this->assertNull($fresh->decision_reason);
+
+        $change = $fresh->statusChanges()
+            ->where('from_status', ApplicationStatus::InfoRequested)
+            ->where('to_status', ApplicationStatus::Submitted)
+            ->sole();
+        $this->assertSame($applicant->id, $change->actor_id);
+        $this->assertSame($note, $change->reason);
+
+        Bus::assertDispatched(
+            RunComplianceCheck::class,
+            fn (RunComplianceCheck $job) => $job->applicationId === $application->id,
+        );
+
+        $this->assertNull($fresh->inspector_id);
+        $claimed = $workflow->claimNext($inspector);
+        $this->assertNotNull($claimed);
+        $this->assertSame($application->id, $claimed->id);
+    }
+
+    public function test_resubmit_requires_a_written_response(): void
+    {
+        [$application] = $this->requestInformation();
+
+        $this->actingAs($application->applicant)
+            ->post(route('applications.resubmit', $application), ['note' => '   '])
+            ->assertSessionHasErrors('note');
+
+        $this->assertSame(ApplicationStatus::InfoRequested, $application->fresh()->status);
+    }
+
+    public function test_the_workflow_refuses_a_resubmit_by_someone_other_than_the_owner(): void
+    {
+        [$application] = $this->requestInformation();
+        $other = User::factory()->applicant()->create();
+
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        app(ApplicationWorkflow::class)->resubmit($application->fresh(), $other, 'Not my application at all.');
+    }
+
+    public function test_another_applicant_cannot_resubmit(): void
+    {
+        [$application] = $this->requestInformation();
+        $other = User::factory()->applicant()->create();
+
+        $this->actingAs($other)
+            ->post(route('applications.resubmit', $application), ['note' => 'This is not my file.'])
+            ->assertForbidden();
+
+        $this->assertSame(ApplicationStatus::InfoRequested, $application->fresh()->status);
+    }
+
+    public function test_an_inspector_cannot_resubmit(): void
+    {
+        [$application, $inspector] = $this->requestInformation();
+
+        $this->actingAs($inspector)
+            ->post(route('applications.resubmit', $application), ['note' => 'Inspectors do not resubmit.'])
+            ->assertForbidden();
+
+        $this->assertSame(ApplicationStatus::InfoRequested, $application->fresh()->status);
+    }
+
+    public function test_resubmit_from_submitted_or_approved_is_rejected(): void
+    {
+        $applicant = User::factory()->applicant()->create();
+        $inspector = User::factory()->inspector()->create();
+        $workflow = app(ApplicationWorkflow::class);
+
+        $submitted = $this->submitApplication($applicant);
+        $this->actingAs($applicant)
+            ->post(route('applications.resubmit', $submitted))
+            ->assertForbidden();
+
+        try {
+            $workflow->resubmit($submitted->fresh(), $applicant, 'Too early.');
+            $this->fail('Resubmit from submitted should be rejected.');
+        } catch (InvalidTransition) {
+            $this->assertSame(ApplicationStatus::Submitted, $submitted->fresh()->status);
+        }
+
+        $approved = $this->submitApplication($applicant);
+        $workflow->claim($approved, $inspector);
+        $workflow->decide($approved, $inspector, ApplicationStatus::Approved, 'All PPL(A) requirements are met.');
+
+        $this->actingAs($applicant)
+            ->post(route('applications.resubmit', $approved))
+            ->assertForbidden();
+
+        try {
+            $workflow->resubmit($approved->fresh(), $applicant, 'Already decided.');
+            $this->fail('Resubmit from approved should be rejected.');
+        } catch (InvalidTransition) {
+            $this->assertSame(ApplicationStatus::Approved, $approved->fresh()->status);
+        }
+    }
+
+    public function test_a_resubmit_that_loses_the_lock_redirects_with_the_error(): void
+    {
+        [$application] = $this->requestInformation();
+        $message = InvalidTransition::between(
+            ApplicationStatus::Submitted,
+            ApplicationStatus::Submitted,
+        )->getMessage();
+
+        $this->mock(ApplicationWorkflow::class, function ($workflow) {
+            $workflow->shouldReceive('resubmit')->once()->andThrow(
+                InvalidTransition::between(ApplicationStatus::Submitted, ApplicationStatus::Submitted),
+            );
+        });
+
+        $this->actingAs($application->applicant)
+            ->from(route('applications.show', $application))
+            ->post(route('applications.resubmit', $application), ['note' => 'Still answering.'])
+            ->assertRedirect(route('applications.show', $application))
+            ->assertSessionHas('error', $message);
+
+        $this->assertSame(ApplicationStatus::InfoRequested, $application->fresh()->status);
+    }
+
+    public function test_decide_from_info_requested_still_throws(): void
+    {
+        [$application, $inspector] = $this->requestInformation();
+
+        $this->expectException(InvalidTransition::class);
+
+        app(ApplicationWorkflow::class)->decide(
+            $application->fresh(),
+            $inspector,
+            ApplicationStatus::Approved,
+            'Trying to decide a file that is waiting on the applicant.',
+        );
+    }
+
+    /** @return array{0: Application, 1: User} */
+    private function requestInformation(): array
+    {
+        $applicant = User::factory()->applicant()->create();
+        $inspector = User::factory()->inspector()->create();
+        $workflow = app(ApplicationWorkflow::class);
+        $application = $this->submitApplication($applicant);
+
+        $workflow->claim($application, $inspector);
+        $workflow->decide(
+            $application,
+            $inspector,
+            ApplicationStatus::InfoRequested,
+            'Please confirm the solo cross-country hours.',
+        );
+
+        return [$application->fresh(), $inspector];
     }
 }

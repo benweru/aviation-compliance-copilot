@@ -6,10 +6,12 @@ use App\Enums\ApplicationStatus;
 use App\Enums\DocumentType;
 use App\Enums\LicenceType;
 use App\Exceptions\InvalidTransition;
+use App\Jobs\RunComplianceCheck;
 use App\Models\Application;
 use App\Models\ApplicationDocument;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -127,6 +129,39 @@ class ApplicationWorkflow
 
             return $application;
         });
+    }
+
+    /** The applicant answers a request for information. Notes only: no replacement upload. */
+    public function resubmit(Application $application, User $applicant, ?string $note = null): Application
+    {
+        $note = $note !== null ? trim($note) : null;
+        if ($note === '') {
+            $note = null;
+        }
+
+        $application = DB::transaction(function () use ($application, $applicant, $note) {
+            $this->lockInto($application);
+
+            // The policy already checked this; repeat it on the locked row so the service is safe on its own.
+            if ((int) $application->applicant_id !== (int) $applicant->id) {
+                throw new AuthorizationException('Only the applicant can resubmit this application.');
+            }
+
+            // claimNext only picks a row that no inspector still holds.
+            $application->forceFill([
+                'inspector_id' => null,
+                'claimed_at' => null,
+                'decided_at' => null,
+                'decision_reason' => null,
+            ]);
+            $this->transition($application, ApplicationStatus::Submitted, $applicant, $note);
+
+            return $application;
+        });
+
+        RunComplianceCheck::dispatch($application->id);
+
+        return $application;
     }
 
     private function transition(Application $application, ApplicationStatus $to, User $actor, ?string $reason = null): void

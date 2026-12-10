@@ -2,13 +2,14 @@
 
 namespace App\Policies;
 
+use App\Enums\ApplicationStatus;
 use App\Enums\Role;
 use App\Models\Application;
 use App\Models\User;
 
 /**
  * Who may do what with an application. Every controller action calls one of these.
- * Applicants only ever see their own applications and can never change a status.
+ * Applicants only ever see their own applications.
  */
 class ApplicationPolicy
 {
@@ -16,6 +17,12 @@ class ApplicationPolicy
     public function viewAny(User $user): bool
     {
         return $user->isInspector();
+    }
+
+    /** The controller still scopes applicants to their own rows. */
+    public function viewList(User $user): bool
+    {
+        return true;
     }
 
     public function view(User $user, Application $application): bool
@@ -46,5 +53,12 @@ class ApplicationPolicy
     public function runCheck(User $user, Application $application): bool
     {
         return $user->isInspector();
+    }
+
+    /** Only the applicant, and only while the inspector is waiting on them. */
+    public function resubmit(User $user, Application $application): bool
+    {
+        return $application->applicant_id === $user->id
+            && $application->status === ApplicationStatus::InfoRequested;
     }
 }

@@ -63,11 +63,11 @@ class FieldExtractor
         }
 
         if ($document->known_fields) {
-            return ['mode' => 'known_fields', 'confidence' => 1.0, 'fields' => array_intersect_key($document->known_fields, array_flip($fields))];
+            return ['mode' => 'known_fields', 'confidence' => 1.0, 'fields' => $this->validatedFields($document->known_fields, $fields)];
         }
 
         if ($document->mime === 'application/pdf') {
-            return ['mode' => 'text_parser', 'confidence' => 0.6, 'fields' => $this->parsePdfText($document, $fields)];
+            return ['mode' => 'text_parser', 'confidence' => 0.6, 'fields' => $this->validatedFields($this->parsePdfText($document, $fields), $fields)];
         }
 
         return ['mode' => 'none', 'confidence' => null, 'fields' => array_fill_keys($fields, null)];
@@ -98,17 +98,32 @@ class FieldExtractor
             return null;
         }
 
-        // Model output is untrusted: keep only fields that pass validation.
-        $clean = [];
-        $rules = $this->validationRules();
-        foreach ($fields as $field) {
-            $value = $data[$field] ?? null;
-            $ok = $value !== null && Validator::make([$field => $value], [$field => $rules[$field]])->passes();
-            $clean[$field] = $ok ? $value : null;
-        }
         $confidence = is_numeric($data['confidence'] ?? null) ? max(0, min(1, (float) $data['confidence'])) : 0.5;
 
-        return ['mode' => 'ai', 'confidence' => round($confidence, 2), 'fields' => $clean];
+        return ['mode' => 'ai', 'confidence' => round($confidence, 2), 'fields' => $this->validatedFields($data, $fields)];
+    }
+
+    /**
+     * AI output, seeded known fields, and PDF text are all untrusted.
+     *
+     * @param  array<string, mixed>  $raw
+     * @param  list<string>  $fields
+     * @return array<string, mixed>
+     */
+    private function validatedFields(array $raw, array $fields): array
+    {
+        $clean = [];
+        $rules = $this->validationRules();
+
+        foreach ($fields as $field) {
+            $value = $raw[$field] ?? null;
+            $ok = $value !== null
+                && isset($rules[$field])
+                && Validator::make([$field => $value], [$field => $rules[$field]])->passes();
+            $clean[$field] = $ok ? $value : null;
+        }
+
+        return $clean;
     }
 
     private function schemaFor(JsonSchema $schema, DocumentType $type): array

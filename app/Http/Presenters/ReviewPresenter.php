@@ -68,6 +68,8 @@ class ReviewPresenter
         }
         $value = $document['fields'][$key] ?? null;
         $confidence = $document['confidence'] ?? null;
+        $parsed = in_array($kind, ['date', 'expiry'], true) ? self::carbon($value) : null;
+        $declaredOn = $kind === 'date' ? self::carbon($declared) : null;
 
         [$status, $note] = match (true) {
             $value === null => ['missing', 'Could not be read'],
@@ -76,9 +78,9 @@ class ReviewPresenter
                 NameMatcher::INITIALS => ['low', 'Uses an initial'],
                 default => ['mismatch', 'Does not match the form'],
             },
-            $kind === 'date' && $declared !== null => Carbon::parse($value)->isSameDay(Carbon::parse($declared)) ? ['match', null] : ['mismatch', 'Does not match the form'],
+            $kind === 'date' && $declared !== null => $parsed !== null && $declaredOn !== null && $parsed->isSameDay($declaredOn) ? ['match', null] : ['mismatch', 'Does not match the form'],
             $kind === 'class' => (int) $value <= 2 ? ['match', null] : ['mismatch', 'PPL needs Class 2'],
-            $kind === 'expiry' => Carbon::parse($value)->gte($submitted->copy()->startOfDay()) ? ['match', null] : ['mismatch', 'Expired before application'],
+            $kind === 'expiry' => $parsed !== null && $submitted !== null && $parsed->gte($submitted->copy()->startOfDay()) ? ['match', null] : ['mismatch', 'Expired before application'],
             $kind === 'hours' && $declared !== null => abs((float) $value - (float) $declared) <= 0.5 ? ['match', null] : ['mismatch', 'Does not match logbook'],
             default => [$declared === null || (string) $value === (string) $declared ? 'match' : 'mismatch', null],
         };
@@ -110,5 +112,15 @@ class ReviewPresenter
             'class' => 'Class '.$value,
             default => (string) $value,
         };
+    }
+
+    /** Unreadable dates from a document must not take down the review page. */
+    private static function carbon(mixed $value): ?Carbon
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return rescue(fn () => Carbon::parse($value), null, false);
     }
 }
