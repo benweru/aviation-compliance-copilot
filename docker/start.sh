@@ -24,7 +24,7 @@ while [ "$attempt" -le 5 ]; do
 done
 
 # Embeddings run inside this command, and only when GEMINI_API_KEY is set.
-clause_count="$(php artisan tinker --execute 'echo (int) App\Models\Clause::query()->count();')" || exit 1
+clause_count="$(XDG_CONFIG_HOME=/tmp php artisan tinker --execute 'echo (int) App\Models\Clause::query()->count();')" || exit 1
 clause_count="$(printf '%s' "$clause_count" | tr -cd '0-9')"
 if [ -z "$clause_count" ]; then
     echo "Could not count regulation clauses." >&2
@@ -41,7 +41,7 @@ fi
 # demo applications. Skip it once any user exists, so a restart does not
 # wipe an in-progress demo. The container disk is ephemeral: see docs/DEPLOY.md.
 if [ "${AVCO_SEED_DEMO:-false}" = "true" ]; then
-    user_count="$(php artisan tinker --execute 'echo (int) App\Models\User::query()->count();')" || exit 1
+    user_count="$(XDG_CONFIG_HOME=/tmp php artisan tinker --execute 'echo (int) App\Models\User::query()->count();')" || exit 1
     user_count="$(printf '%s' "$user_count" | tr -cd '0-9')"
     if [ -z "$user_count" ]; then
         echo "Could not count users." >&2

@@ -32,6 +32,9 @@ ENV APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
 
 COPY . .
 
+# .dockerignore drops the storage cache folders; Laravel needs them to boot (wayfinder runs artisan during the Vite build).
+RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+
 RUN composer install \
         --no-dev \
         --optimize-autoloader \
