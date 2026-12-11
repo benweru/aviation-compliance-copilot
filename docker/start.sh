@@ -60,7 +60,9 @@ fi
 
 if [ -n "${GEMINI_API_KEY:-}" ] && [ "${AVCO_AI_OFFLINE:-false}" != "true" ]; then
     echo "Starting background regulation embeddings."
-    ( XDG_CONFIG_HOME=/tmp php artisan avco:ingest-regulations --embed-only || true ) &
+    # Detached so it never delays FrankenPHP; it inherits the container's stdout/stderr,
+    # so each retry and pause shows up in the Render logs. Bounded by --max-pauses.
+    ( XDG_CONFIG_HOME=/tmp php artisan avco:ingest-regulations --embed-only || true ) 2>&1 &
 fi
 
 echo "Starting FrankenPHP on port ${PORT:-10000}."
