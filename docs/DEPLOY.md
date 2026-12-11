@@ -43,12 +43,12 @@ In the Render dashboard, create a Blueprint and point it at this repo. Render re
 
 When Render asks for the `sync: false` values, fill them in:
 
-| Variable | What to paste |
-| --- | --- |
-| `APP_KEY` | The `base64:...` line from `key:generate --show` |
-| `APP_URL` | `https://<service>.onrender.com`, no trailing slash |
-| `DB_URL` | The Neon direct string, including `?sslmode=require`. The host must not contain `-pooler`. |
-| `GEMINI_API_KEY` | Your Gemini key, or leave it empty |
+| Variable         | What to paste                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------ |
+| `APP_KEY`        | The `base64:...` line from `key:generate --show`                                           |
+| `APP_URL`        | `https://<service>.onrender.com`, no trailing slash                                        |
+| `DB_URL`         | The Neon direct string, including `?sslmode=require`. The host must not contain `-pooler`. |
+| `GEMINI_API_KEY` | Your Gemini key, or leave it empty                                                         |
 
 The other variables are already in `render.yaml`: production, debug off, Postgres, sessions and cache in the database, logs to stderr, `QUEUE_CONNECTION=sync`, `AVCO_SEED_DEMO=true`, `AVCO_SHOW_DEMO_LOGINS=true`, `FILESYSTEM_DISK=local`.
 
@@ -65,8 +65,7 @@ The other variables are already in `render.yaml`: production, debug off, Postgre
 3. If the `clauses` table is empty, `php artisan avco:ingest-regulations`
 4. If `AVCO_SEED_DEMO=true` and there are no users, `php artisan db:seed --force`. The seeder goes through the workflow, so it writes the first audit events. Afterwards `php artisan avco:restore-demo-files` redraws any missing seeded PNG.
 
-After the first deploy, open a Render shell and run `php artisan avco:audit-verify` (expect "Chain verified") and `php artisan avco:eval` (expect precision and recall 1.0). The audit table is append-only; re-seeding deletes applications but not audit events.
-5. `frankenphp php-server` serves `public/` on `PORT` (or 10000)
+After the first deploy, open a Render shell and run `php artisan avco:audit-verify` (expect "Chain verified") and `php artisan avco:eval` (expect precision and recall 1.0). The audit table is append-only; re-seeding deletes applications but not audit events. 5. `frankenphp php-server` serves `public/` on `PORT` (or 10000)
 
 The ingest command embeds clause text only when `GEMINI_API_KEY` is set (and `AVCO_AI_OFFLINE` is not true). With no key it still loads the clauses and full-text search works. The PDF it reads is `storage/app/regulations/kcaa-ln95-2018-personnel-licensing.pdf`, which is copied into the image. `pdftotext` comes from `poppler-utils`.
 

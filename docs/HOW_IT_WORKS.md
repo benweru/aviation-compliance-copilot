@@ -37,32 +37,32 @@ The first visit loads `resources/views/app.blade.php`. That template pulls in th
 
 ## Folder map
 
-| Path | What it is |
-| --- | --- |
-| `app/Enums` | `ApplicationStatus`, `DocumentType`, `FindingSeverity`, `LicenceType` (only PPL(A)), `Role` |
-| `app/Models` | Eloquent models: `User`, `Application`, `ApplicationDocument`, `Clause`, `Finding`, `StatusChange` |
-| `app/Policies` | `ApplicationPolicy` only. Laravel matches it to `Application` by class name. |
-| `app/Http/Controllers` | `Home`, `Application`, `Queue`, `Review`, `Document`, `Regulation`, plus Settings (`Profile`, `Security`) |
-| `app/Http/Requests` | `DecisionRequest`, `StoreApplicationRequest`, and the settings requests (profile, password, two-factor) |
-| `app/Http/Presenters` | `ApplicationPresenter` and `ReviewPresenter`. They turn models into the props React receives. |
-| `app/Services/Regulations` | `RegulationParser`, `ClauseSearch` |
-| `app/Services/Compliance` | `ComplianceCheck`, `FieldExtractor`, `RuleChecks`, `CitationVerifier`, `NameMatcher` |
-| `app/Services/Workflow` | `ApplicationWorkflow`, the only writer of status |
-| `app/Services/Demo` | `SyntheticDocumentFactory`, PNG fixtures for the seed |
-| `app/Services/LlmGateway.php` | The only call to the model. `FieldExtractor` uses `laravel/ai` file helpers (`Image::fromPath`, `Document::fromPath`) to attach the upload, then passes that attachment to `LlmGateway::structured`. |
-| `app/Jobs` | `RunComplianceCheck` |
-| `app/Console/Commands` | `avco:ingest-regulations` (`IngestRegulations.php`), `avco:restore-demo-files` (`RestoreDemoFiles.php`), `avco:eval` (`RunEvaluationCommand.php`), `avco:audit-verify` (`AuditVerify.php`) |
-| `app/Services/Evaluation`, `database/evals` | `EvaluationRunner`, `EvaluationScorer`, the 36 cases |
-| `app/Services/Audit`, `app/Models/AuditEvent.php` | `AuditLog::record` and `verify` |
-| `database/migrations` | Starter tables (users, sessions, cache, jobs, passkeys, two-factor) plus AvCo's role column, `clauses` (`vector(768)`, generated `tsvector`), `applications`, `application_documents`, `findings`, and `status_changes` |
-| `database/seeders` | Four demo users and eight synthetic applications |
-| `resources/js/pages` | Inertia pages: queue, review, applications, regulations, audit, evaluation, auth, settings |
-| `resources/js/components/avco` | Product UI: sidebar, wordmark, review panes |
-| `resources/js/components/ui` | shadcn primitives |
-| `routes` | `web.php`, `settings.php`, `console.php` |
-| `config/avco.php` | Provider, text and embedding models, offline flag, timeout, seed pause, PDF path, SLA days (10), demo-login flag |
-| `tests/Feature` | Policy, submission, workflow, ingestion, rules, compliance, citations, seeder, auth, settings |
-| `storage/app/regulations` | The LN 95 PDF |
+| Path                                              | What it is                                                                                                                                                                                                              |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/Enums`                                       | `ApplicationStatus`, `DocumentType`, `FindingSeverity`, `LicenceType` (only PPL(A)), `Role`                                                                                                                             |
+| `app/Models`                                      | Eloquent models: `User`, `Application`, `ApplicationDocument`, `Clause`, `Finding`, `StatusChange`                                                                                                                      |
+| `app/Policies`                                    | `ApplicationPolicy` only. Laravel matches it to `Application` by class name.                                                                                                                                            |
+| `app/Http/Controllers`                            | `Home`, `Application`, `Queue`, `Review`, `Document`, `Regulation`, plus Settings (`Profile`, `Security`)                                                                                                               |
+| `app/Http/Requests`                               | `DecisionRequest`, `StoreApplicationRequest`, and the settings requests (profile, password, two-factor)                                                                                                                 |
+| `app/Http/Presenters`                             | `ApplicationPresenter` and `ReviewPresenter`. They turn models into the props React receives.                                                                                                                           |
+| `app/Services/Regulations`                        | `RegulationParser`, `ClauseSearch`                                                                                                                                                                                      |
+| `app/Services/Compliance`                         | `ComplianceCheck`, `FieldExtractor`, `RuleChecks`, `CitationVerifier`, `NameMatcher`                                                                                                                                    |
+| `app/Services/Workflow`                           | `ApplicationWorkflow`, the only writer of status                                                                                                                                                                        |
+| `app/Services/Demo`                               | `SyntheticDocumentFactory`, PNG fixtures for the seed                                                                                                                                                                   |
+| `app/Services/LlmGateway.php`                     | The only call to the model. `FieldExtractor` uses `laravel/ai` file helpers (`Image::fromPath`, `Document::fromPath`) to attach the upload, then passes that attachment to `LlmGateway::structured`.                    |
+| `app/Jobs`                                        | `RunComplianceCheck`                                                                                                                                                                                                    |
+| `app/Console/Commands`                            | `avco:ingest-regulations` (`IngestRegulations.php`), `avco:restore-demo-files` (`RestoreDemoFiles.php`), `avco:eval` (`RunEvaluationCommand.php`), `avco:audit-verify` (`AuditVerify.php`)                              |
+| `app/Services/Evaluation`, `database/evals`       | `EvaluationRunner`, `EvaluationScorer`, the 36 cases                                                                                                                                                                    |
+| `app/Services/Audit`, `app/Models/AuditEvent.php` | `AuditLog::record` and `verify`                                                                                                                                                                                         |
+| `database/migrations`                             | Starter tables (users, sessions, cache, jobs, passkeys, two-factor) plus AvCo's role column, `clauses` (`vector(768)`, generated `tsvector`), `applications`, `application_documents`, `findings`, and `status_changes` |
+| `database/seeders`                                | Four demo users and eight synthetic applications                                                                                                                                                                        |
+| `resources/js/pages`                              | Inertia pages: queue, review, applications, regulations, audit, evaluation, auth, settings                                                                                                                              |
+| `resources/js/components/avco`                    | Product UI: sidebar, wordmark, review panes                                                                                                                                                                             |
+| `resources/js/components/ui`                      | shadcn primitives                                                                                                                                                                                                       |
+| `routes`                                          | `web.php`, `settings.php`, `console.php`                                                                                                                                                                                |
+| `config/avco.php`                                 | Provider, text and embedding models, offline flag, timeout, seed pause, PDF path, SLA days (10), demo-login flag                                                                                                        |
+| `tests/Feature`                                   | Policy, submission, workflow, ingestion, rules, compliance, citations, seeder, auth, settings                                                                                                                           |
+| `storage/app/regulations`                         | The LN 95 PDF                                                                                                                                                                                                           |
 
 `app/Exceptions/InvalidTransition.php` is the exception the workflow throws. It is not a folder of features.
 
@@ -87,7 +87,7 @@ A local database that has been ingested holds 748 clauses. That count is the par
 
 Search (`ClauseSearch`):
 
-- Keyword search uses Postgres `websearch_to_tsquery('english', …)` against the generated `search_vector`, ordered by `ts_rank_cd`. If that hits nothing, the query is retried with the words joined by ` or `.
+- Keyword search uses Postgres `websearch_to_tsquery('english', …)` against the generated `search_vector`, ordered by `ts_rank_cd`. If that hits nothing, the query is retried with the words joined by `or`.
 - Vector search runs only when the gateway is online and at least one embedding exists. The query is embedded, then rows are ordered by cosine distance: `embedding <=> vector`. The index is HNSW with `vector_cosine_ops`.
 - The two lists are merged with reciprocal rank fusion. `RRF_K = 60`. Rank is 0-based, so the score is `1 / (60 + rank + 1)`. Each list is `limit * 3` long. The default limit is 8. The regulations page asks for 20 (`RegulationController`).
 - Exact refs go through `findByRef` after `normaliseRef`. `Regulation 41 (e)` and `r41(e)` become `Reg 41(e)`. `reg. 44(1)` becomes `Reg 44(1)`. The shape is `Reg`, the number, then any parentheses.
@@ -100,13 +100,13 @@ Checked against `ApplicationStatus.php`, `ApplicationWorkflow.php`, `QueueContro
 
 `ApplicationStatus::allowedTransitions()` is this table. The test `test_status_transitions_match_the_documented_table` walks every pair.
 
-| From | Allowed |
-| --- | --- |
-| Submitted | Under review |
-| Under review | Approved, Rejected, Info requested |
-| Info requested | Submitted |
-| Approved | none (final) |
-| Rejected | none (final) |
+| From           | Allowed                            |
+| -------------- | ---------------------------------- |
+| Submitted      | Under review                       |
+| Under review   | Approved, Rejected, Info requested |
+| Info requested | Submitted                          |
+| Approved       | none (final)                       |
+| Rejected       | none (final)                       |
 
 - `claim` and `decide` first re-read the application with `SELECT … FOR UPDATE` (`lockInto`) and copy the locked row onto the model, so a stale page cannot win: a second inspector claiming the same file, or a second decision, throws `InvalidTransition` once the first one commits. `WorkflowTest` covers both with a stale second model.
 - `claim` sets `inspector_id` and `claimed_at`, then moves Submitted to Under review. The only allowed move into Under review is from Submitted, so claiming a final file throws `InvalidTransition`. The database change is one transaction, so a failed move does not keep the inspector id.
@@ -135,18 +135,18 @@ Field extractor:
 
 Rule checks always run. They do not call the model. The clause string below is the string the code stores. The comment above the hour constants mentions `Reg 44(1)(a)`. The stored `clause_ref` is `Reg 44(1)`.
 
-| Code | Severity | Clause ref | When |
-| --- | --- | --- | --- |
-| `medical.expired` | blocking | `Reg 41(e)` | `valid_until` is before the submission day |
-| `medical.class` | blocking | `Reg 41(e)` | class is above 2 (class 1 or 2 passes; null skips). The form only allows 1, 2, or 3, so the failing case is class 3. |
-| `age.minimum` | blocking | `Reg 41(a)` | under 17 on the submission date |
-| `hours.minimum` | blocking | `Reg 44(1)` | total under 40 h |
-| `hours.solo` | blocking | `Reg 44(1)` | solo under 10 h |
-| `hours.cross_country` | blocking | `Reg 44(1)` | solo cross-country under 5 h |
-| `hours.mismatch` | major | `Reg 31(1)` | declared total and logbook total differ by more than 0.5 h |
-| `name.mismatch` | major | `Reg 199(2)` | `NameMatcher::DIFFERENT` |
-| `name.initial` | minor | `Reg 199(2)` | middle initial only (`NameMatcher::INITIALS`) |
-| `dob.mismatch` | major | `Reg 41(a)` | date of birth on the medical or the ID differs from the form |
+| Code                  | Severity | Clause ref   | When                                                                                                                 |
+| --------------------- | -------- | ------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `medical.expired`     | blocking | `Reg 41(e)`  | `valid_until` is before the submission day                                                                           |
+| `medical.class`       | blocking | `Reg 41(e)`  | class is above 2 (class 1 or 2 passes; null skips). The form only allows 1, 2, or 3, so the failing case is class 3. |
+| `age.minimum`         | blocking | `Reg 41(a)`  | under 17 on the submission date                                                                                      |
+| `hours.minimum`       | blocking | `Reg 44(1)`  | total under 40 h                                                                                                     |
+| `hours.solo`          | blocking | `Reg 44(1)`  | solo under 10 h                                                                                                      |
+| `hours.cross_country` | blocking | `Reg 44(1)`  | solo cross-country under 5 h                                                                                         |
+| `hours.mismatch`      | major    | `Reg 31(1)`  | declared total and logbook total differ by more than 0.5 h                                                           |
+| `name.mismatch`       | major    | `Reg 199(2)` | `NameMatcher::DIFFERENT`                                                                                             |
+| `name.initial`        | minor    | `Reg 199(2)` | middle initial only (`NameMatcher::INITIALS`)                                                                        |
+| `dob.mismatch`        | major    | `Reg 41(a)`  | date of birth on the medical or the ID differs from the form                                                         |
 
 Hours prefer the logbook figures, then the numbers on the form. Name and date checks look at the medical, then the logbook (names only), then the ID, and return the first problem.
 
@@ -196,18 +196,18 @@ The review screen does not show the status timeline. `ReviewController::show` pa
 
 ## Security
 
-| Risk | Control | Where |
-| --- | --- | --- |
-| Broken access control | A policy on each action. Applicants see only their own rows (`ApplicationController::index` filters on `applicant_id`, and `ApplicationPolicy::view` allows the owner or an inspector). Applicants cannot claim or decide. Only the claimer or an admin can decide. Documents use the same `view` policy. Guests are redirected to login. | `app/Policies/ApplicationPolicy.php`, `Gate::authorize` in the controllers, `DecisionRequest::authorize`, `tests/Feature/ApplicationPolicyTest.php` |
-| Prompt injection in an upload or in form text | Instructions say the document and `<application_data>` are untrusted. No tools. A fixed JSON schema. Before the declared facts and rule lines go into the prompt, `<` and `>` are replaced with `&lt;` and `&gt;` (`ComplianceCheck`), so text such as `</application_data>` in a name cannot close the data wrapper and pose as instructions. Server-side validation and `strip_tags`. A failed or rejected model call cannot change status and cannot raise `blocking`. | `FieldExtractor`, `ComplianceCheck`, `LlmGateway` |
-| Hallucinated citations | The ref must exist. An AI ref must be in the retrieved list or the finding is dropped. A quote under 30 characters, or under 90% `similar_text`, stays visible but is marked not verified, and the stored quote is the real excerpt. | `CitationVerifier`, `ComplianceCheck` |
-| File upload abuse | `mimetypes` sniffs content (`application/pdf`, `image/png`, `image/jpeg`), not the extension. Max 10240 KB (10 MB). The stored name is 32 random characters plus the guessed extension, under `applications/{reference}/` on the `local` disk. That disk's root is `storage/app/private`. Download goes through `DocumentController` (the `view` policy, `nosniff`, and a CSP of `default-src 'none'; img-src 'self'; style-src 'unsafe-inline'`). | `StoreApplicationRequest`, `ApplicationWorkflow::storeDocument`, `config/filesystems.php`, `DocumentController` |
-| Brute force | Fortify login limiter: 5 per minute per email and IP. Two-factor: 5 per minute. Passkeys: 10 per minute. POST throttles: applications 10/min, claim, claim-next, and decide 30/min, re-check 10/min, password update 6/min. | `FortifyServiceProvider`, `config/fortify.php`, `routes/web.php`, `routes/settings.php` |
-| CSRF | Laravel's web group runs `PreventRequestForgery`, which checks the token and sets an `XSRF-TOKEN` cookie. The Inertia client sends that cookie back as `X-XSRF-TOKEN`. There is no custom CSRF class in `app/`. | Laravel web group on `routes/web.php`; Inertia client |
-| XSS | React escapes text nodes. Finding title, detail, and quote are React children. AI title and detail are `strip_tags` before save. One exception: `resources/js/components/two-factor-setup-modal.tsx` sets the Fortify QR SVG with `dangerouslySetInnerHTML`. | React pages; `ComplianceCheck`; `two-factor-setup-modal.tsx` |
-| Secrets | `.env` is listed in `.gitignore`. The model key is `env('GEMINI_API_KEY')` in `config/ai.php`. `LlmGateway` logs the exception message and does not log the prompt. The Docker build stage sets a throwaway `APP_KEY` that is not the runtime key. `.dockerignore` excludes `.env`. | `.gitignore`, `config/ai.php`, `Dockerfile`, `LlmGateway`, `.dockerignore` |
-| Client data in a model | The seed is synthetic. With no key, or with `AVCO_AI_OFFLINE=true`, `isOnline()` is false and no document is sent. A real deployment can run rule checks only. | `DemoApplicationsSeeder`, `LlmGateway`, `phpunit.xml` |
-| Browser headers | `nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, and a `Permissions-Policy` that disables camera, microphone, and geolocation. HSTS (`max-age=31536000; includeSubDomains`) only when the request is HTTPS. CSP is on the document response, not on every HTML page. | `app/Http/Middleware/SecurityHeaders.php`. CSP: `DocumentController`. |
+| Risk                                          | Control                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Where                                                                                                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Broken access control                         | A policy on each action. Applicants see only their own rows (`ApplicationController::index` filters on `applicant_id`, and `ApplicationPolicy::view` allows the owner or an inspector). Applicants cannot claim or decide. Only the claimer or an admin can decide. Documents use the same `view` policy. Guests are redirected to login.                                                                                                                                 | `app/Policies/ApplicationPolicy.php`, `Gate::authorize` in the controllers, `DecisionRequest::authorize`, `tests/Feature/ApplicationPolicyTest.php` |
+| Prompt injection in an upload or in form text | Instructions say the document and `<application_data>` are untrusted. No tools. A fixed JSON schema. Before the declared facts and rule lines go into the prompt, `<` and `>` are replaced with `&lt;` and `&gt;` (`ComplianceCheck`), so text such as `</application_data>` in a name cannot close the data wrapper and pose as instructions. Server-side validation and `strip_tags`. A failed or rejected model call cannot change status and cannot raise `blocking`. | `FieldExtractor`, `ComplianceCheck`, `LlmGateway`                                                                                                   |
+| Hallucinated citations                        | The ref must exist. An AI ref must be in the retrieved list or the finding is dropped. A quote under 30 characters, or under 90% `similar_text`, stays visible but is marked not verified, and the stored quote is the real excerpt.                                                                                                                                                                                                                                      | `CitationVerifier`, `ComplianceCheck`                                                                                                               |
+| File upload abuse                             | `mimetypes` sniffs content (`application/pdf`, `image/png`, `image/jpeg`), not the extension. Max 10240 KB (10 MB). The stored name is 32 random characters plus the guessed extension, under `applications/{reference}/` on the `local` disk. That disk's root is `storage/app/private`. Download goes through `DocumentController` (the `view` policy, `nosniff`, and a CSP of `default-src 'none'; img-src 'self'; style-src 'unsafe-inline'`).                        | `StoreApplicationRequest`, `ApplicationWorkflow::storeDocument`, `config/filesystems.php`, `DocumentController`                                     |
+| Brute force                                   | Fortify login limiter: 5 per minute per email and IP. Two-factor: 5 per minute. Passkeys: 10 per minute. POST throttles: applications 10/min, claim, claim-next, and decide 30/min, re-check 10/min, password update 6/min.                                                                                                                                                                                                                                               | `FortifyServiceProvider`, `config/fortify.php`, `routes/web.php`, `routes/settings.php`                                                             |
+| CSRF                                          | Laravel's web group runs `PreventRequestForgery`, which checks the token and sets an `XSRF-TOKEN` cookie. The Inertia client sends that cookie back as `X-XSRF-TOKEN`. There is no custom CSRF class in `app/`.                                                                                                                                                                                                                                                           | Laravel web group on `routes/web.php`; Inertia client                                                                                               |
+| XSS                                           | React escapes text nodes. Finding title, detail, and quote are React children. AI title and detail are `strip_tags` before save. One exception: `resources/js/components/two-factor-setup-modal.tsx` sets the Fortify QR SVG with `dangerouslySetInnerHTML`.                                                                                                                                                                                                              | React pages; `ComplianceCheck`; `two-factor-setup-modal.tsx`                                                                                        |
+| Secrets                                       | `.env` is listed in `.gitignore`. The model key is `env('GEMINI_API_KEY')` in `config/ai.php`. `LlmGateway` logs the exception message and does not log the prompt. The Docker build stage sets a throwaway `APP_KEY` that is not the runtime key. `.dockerignore` excludes `.env`.                                                                                                                                                                                       | `.gitignore`, `config/ai.php`, `Dockerfile`, `LlmGateway`, `.dockerignore`                                                                          |
+| Client data in a model                        | The seed is synthetic. With no key, or with `AVCO_AI_OFFLINE=true`, `isOnline()` is false and no document is sent. A real deployment can run rule checks only.                                                                                                                                                                                                                                                                                                            | `DemoApplicationsSeeder`, `LlmGateway`, `phpunit.xml`                                                                                               |
+| Browser headers                               | `nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, and a `Permissions-Policy` that disables camera, microphone, and geolocation. HSTS (`max-age=31536000; includeSubDomains`) only when the request is HTTPS. CSP is on the document response, not on every HTML page.                                                                                                                                                         | `app/Http/Middleware/SecurityHeaders.php`. CSP: `DocumentController`.                                                                               |
 
 Registration and password reset are commented out in `config/fortify.php`. A new `User` would be an applicant (`User` defaults `role` to `applicant`), but nobody can self-register.
 
@@ -309,7 +309,6 @@ The code was written with the Grok Build coding agent under my direction. I revi
 **16. What would you improve next?**
 
 Phase 2 items 4 and 5 are done (evaluation set, audit trail), and so is resubmit. What is left, in order: durable file storage (on Render a restart deletes the PDFs and PNGs; seeded PNGs are redrawn by `avco:restore-demo-files`, real uploads are not recoverable, so move uploads to object storage), writing the audit event inside the check's transaction, replacement uploads on resubmit, a live-model evaluation on a held-out set, and then (extra, not scheduled) a service split and fees.
-
 
 ## Audit trail
 

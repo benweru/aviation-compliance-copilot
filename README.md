@@ -25,13 +25,13 @@ Before anyone can fly, a civil aviation authority has to confirm they meet the l
 
 AvCo reads an application and its documents, checks them against the actual regulations, and gives a human inspector a pre-checked file. Each finding comes with a severity and the exact clause behind it. **The inspector always makes the decision.**
 
-| Capability | What it means |
-|---|---|
-| **Regulation knowledge base** | The KCAA regulations, split into **748 clauses across 212 regulations**, searchable by keyword and by meaning (PostgreSQL full-text search plus pgvector). |
-| **Licensing workflow** | Applicants submit; inspectors claim, review, approve, reject or request information; applicants resubmit. Status changes are enforced and protected by row locks. |
-| **Cited findings** | Fields are extracted from the documents, then checked by deterministic rules (age, medical class and validity, flight hours, identity consistency) and AI observations. **Every citation is verified against the real clause**, and unsupported claims are dropped. |
-| **Measured accuracy** | A 36-case evaluation set reports precision, recall and citation accuracy for each rule, plus prompt-injection resistance (`php artisan avco:eval`). |
-| **Tamper-evident audit trail** | An append-only, hash-chained log of every action, enforced by database triggers and checked with `php artisan avco:audit-verify`. |
+| Capability                     | What it means                                                                                                                                                                                                                                                       |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Regulation knowledge base**  | The KCAA regulations, split into **748 clauses across 212 regulations**, searchable by keyword and by meaning (PostgreSQL full-text search plus pgvector).                                                                                                          |
+| **Licensing workflow**         | Applicants submit; inspectors claim, review, approve, reject or request information; applicants resubmit. Status changes are enforced and protected by row locks.                                                                                                   |
+| **Cited findings**             | Fields are extracted from the documents, then checked by deterministic rules (age, medical class and validity, flight hours, identity consistency) and AI observations. **Every citation is verified against the real clause**, and unsupported claims are dropped. |
+| **Measured accuracy**          | A 36-case evaluation set reports precision, recall and citation accuracy for each rule, plus prompt-injection resistance (`php artisan avco:eval`).                                                                                                                 |
+| **Tamper-evident audit trail** | An append-only, hash-chained log of every action, enforced by database triggers and checked with `php artisan avco:audit-verify`.                                                                                                                                   |
 
 ## Why it matters for aviation
 
@@ -43,11 +43,11 @@ AvCo reads an application and its documents, checks them against the actual regu
 
 ## Screenshots
 
-| Inspector queue | Evaluation metrics |
-|---|---|
-| ![Queue](docs/screenshots/02-queue.png) | ![Evaluation](docs/screenshots/11-evaluation.png) |
-| **Regulation search** | **Audit trail** |
-| ![Regulations](docs/screenshots/07-regulations-search.png) | ![Audit](docs/screenshots/12-audit-trail.png) |
+| Inspector queue                                            | Evaluation metrics                                |
+| ---------------------------------------------------------- | ------------------------------------------------- |
+| ![Queue](docs/screenshots/02-queue.png)                    | ![Evaluation](docs/screenshots/11-evaluation.png) |
+| **Regulation search**                                      | **Audit trail**                                   |
+| ![Regulations](docs/screenshots/07-regulations-search.png) | ![Audit](docs/screenshots/12-audit-trail.png)     |
 
 More screenshots are in [`docs/screenshots/`](docs/screenshots/).
 
@@ -68,13 +68,13 @@ flowchart LR
   W --> AU[(Hash-chained audit log)]
 ```
 
-| Layer | Technology |
-|---|---|
-| Backend | Laravel 13, PHP 8.4, Policies and role-based access, database queue |
-| Frontend | React 19, TypeScript, Inertia, shadcn/ui, Tailwind CSS v4 |
-| Data | PostgreSQL 17 with pgvector (hybrid full-text and vector search) |
-| AI | Gemini through one `LlmGateway` class (Laravel AI SDK), with an offline mode |
-| Delivery | Docker (FrankenPHP), Render and Neon |
+| Layer    | Technology                                                                   |
+| -------- | ---------------------------------------------------------------------------- |
+| Backend  | Laravel 13, PHP 8.4, Policies and role-based access, database queue          |
+| Frontend | React 19, TypeScript, Inertia, shadcn/ui, Tailwind CSS v4                    |
+| Data     | PostgreSQL 17 with pgvector (hybrid full-text and vector search)             |
+| AI       | Gemini through one `LlmGateway` class (Laravel AI SDK), with an offline mode |
+| Delivery | Docker (FrankenPHP), Render and Neon                                         |
 
 **Security:** role-based policies, rate limiting, security headers, no self-registration, safe document streaming, prompt-injection escaping, citation verification, and an immutable audit log.
 
@@ -127,12 +127,12 @@ Queue. A new submission calls `RunComplianceCheck::dispatch` from `ApplicationCo
 
 Password `password` for every row. These accounts are for the demo only.
 
-| Email | Name | Role |
-| --- | --- | --- |
-| applicant@avco.test | Brian Otieno Omondi | Applicant |
-| applicant2@avco.test | Faith Njeri Mwangi | Applicant |
-| inspector@avco.test | Daniel Kiprop | Inspector |
-| admin@avco.test | Grace Wanjiku | Admin |
+| Email                | Name                | Role      |
+| -------------------- | ------------------- | --------- |
+| applicant@avco.test  | Brian Otieno Omondi | Applicant |
+| applicant2@avco.test | Faith Njeri Mwangi  | Applicant |
+| inspector@avco.test  | Daniel Kiprop       | Inspector |
+| admin@avco.test      | Grace Wanjiku       | Admin     |
 
 The login page prints the first, third, and fourth addresses when `AVCO_SHOW_DEMO_LOGINS` is true. It omits `applicant2@avco.test`.
 

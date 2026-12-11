@@ -84,11 +84,16 @@ export default function CreateApplication() {
                                         name="full_name"
                                         value={form.data.full_name}
                                         onChange={(event) =>
-                                            form.setData('full_name', event.target.value)
+                                            form.setData(
+                                                'full_name',
+                                                event.target.value,
+                                            )
                                         }
                                         autoComplete="name"
                                         autoFocus
-                                        aria-invalid={Boolean(form.errors.full_name)}
+                                        aria-invalid={Boolean(
+                                            form.errors.full_name,
+                                        )}
                                         className={controlClass}
                                     />
                                 </Field>
@@ -103,10 +108,15 @@ export default function CreateApplication() {
                                         type="date"
                                         value={form.data.date_of_birth}
                                         onChange={(event) =>
-                                            form.setData('date_of_birth', event.target.value)
+                                            form.setData(
+                                                'date_of_birth',
+                                                event.target.value,
+                                            )
                                         }
                                         autoComplete="bday"
-                                        aria-invalid={Boolean(form.errors.date_of_birth)}
+                                        aria-invalid={Boolean(
+                                            form.errors.date_of_birth,
+                                        )}
                                         className={controlClass}
                                     />
                                 </Field>
@@ -120,10 +130,15 @@ export default function CreateApplication() {
                                         name="nationality"
                                         value={form.data.nationality}
                                         onChange={(event) =>
-                                            form.setData('nationality', event.target.value)
+                                            form.setData(
+                                                'nationality',
+                                                event.target.value,
+                                            )
                                         }
                                         autoComplete="country-name"
-                                        aria-invalid={Boolean(form.errors.nationality)}
+                                        aria-invalid={Boolean(
+                                            form.errors.nationality,
+                                        )}
                                         className={controlClass}
                                     />
                                 </Field>
@@ -137,10 +152,15 @@ export default function CreateApplication() {
                                         name="national_id"
                                         value={form.data.national_id}
                                         onChange={(event) =>
-                                            form.setData('national_id', event.target.value)
+                                            form.setData(
+                                                'national_id',
+                                                event.target.value,
+                                            )
                                         }
                                         autoComplete="off"
-                                        aria-invalid={Boolean(form.errors.national_id)}
+                                        aria-invalid={Boolean(
+                                            form.errors.national_id,
+                                        )}
                                         className={controlClass}
                                     />
                                 </Field>
@@ -158,29 +178,51 @@ export default function CreateApplication() {
                                     label="Total hours"
                                     value={form.data.declared_total_hours}
                                     error={form.errors.declared_total_hours}
-                                    onChange={(value) => form.setData('declared_total_hours', value)}
+                                    onChange={(value) =>
+                                        form.setData(
+                                            'declared_total_hours',
+                                            value,
+                                        )
+                                    }
                                 />
                                 <HoursField
                                     id="declared_pic_hours"
                                     label="Pilot in command hours"
                                     value={form.data.declared_pic_hours}
                                     error={form.errors.declared_pic_hours}
-                                    onChange={(value) => form.setData('declared_pic_hours', value)}
+                                    onChange={(value) =>
+                                        form.setData(
+                                            'declared_pic_hours',
+                                            value,
+                                        )
+                                    }
                                 />
                                 <HoursField
                                     id="declared_solo_hours"
                                     label="Solo hours"
                                     value={form.data.declared_solo_hours}
                                     error={form.errors.declared_solo_hours}
-                                    onChange={(value) => form.setData('declared_solo_hours', value)}
+                                    onChange={(value) =>
+                                        form.setData(
+                                            'declared_solo_hours',
+                                            value,
+                                        )
+                                    }
                                 />
                                 <HoursField
                                     id="declared_cross_country_hours"
                                     label="Solo cross-country hours"
-                                    value={form.data.declared_cross_country_hours}
-                                    error={form.errors.declared_cross_country_hours}
+                                    value={
+                                        form.data.declared_cross_country_hours
+                                    }
+                                    error={
+                                        form.errors.declared_cross_country_hours
+                                    }
                                     onChange={(value) =>
-                                        form.setData('declared_cross_country_hours', value)
+                                        form.setData(
+                                            'declared_cross_country_hours',
+                                            value,
+                                        )
                                     }
                                 />
                                 <Field
@@ -193,12 +235,18 @@ export default function CreateApplication() {
                                         name="medical_class"
                                         value={form.data.medical_class}
                                         onChange={(event) =>
-                                            form.setData('medical_class', event.target.value)
+                                            form.setData(
+                                                'medical_class',
+                                                event.target.value,
+                                            )
                                         }
-                                        aria-invalid={Boolean(form.errors.medical_class)}
+                                        aria-invalid={Boolean(
+                                            form.errors.medical_class,
+                                        )}
                                         className={cn(
                                             'flex h-10 w-full rounded-lg border border-input bg-transparent px-3 text-[15px] shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                                            form.errors.medical_class && 'border-destructive',
+                                            form.errors.medical_class &&
+                                                'border-destructive',
                                         )}
                                     >
                                         <option value="1">Class 1</option>
@@ -220,21 +268,30 @@ export default function CreateApplication() {
                                     label="Medical certificate"
                                     file={form.data.medical_certificate}
                                     error={form.errors.medical_certificate}
-                                    onPick={(file) => form.setData('medical_certificate', file)}
+                                    onPick={(file) =>
+                                        form.setData(
+                                            'medical_certificate',
+                                            file,
+                                        )
+                                    }
                                 />
                                 <FileDrop
                                     name="logbook"
                                     label="Logbook summary page"
                                     file={form.data.logbook}
                                     error={form.errors.logbook}
-                                    onPick={(file) => form.setData('logbook', file)}
+                                    onPick={(file) =>
+                                        form.setData('logbook', file)
+                                    }
                                 />
                                 <FileDrop
                                     name="identity_document"
                                     label="Identity document (optional)"
                                     file={form.data.identity_document}
                                     error={form.errors.identity_document}
-                                    onPick={(file) => form.setData('identity_document', file)}
+                                    onPick={(file) =>
+                                        form.setData('identity_document', file)
+                                    }
                                 />
                             </div>
                         </section>
@@ -242,8 +299,8 @@ export default function CreateApplication() {
                         <div className="flex flex-wrap items-center justify-between gap-6">
                             <div>
                                 <p className="text-[14px] text-muted-foreground">
-                                    Your application is checked automatically, then reviewed by an
-                                    inspector.
+                                    Your application is checked automatically,
+                                    then reviewed by an inspector.
                                 </p>
                                 {form.progress && (
                                     <p className="mt-1 text-[13px] text-muted-foreground">
@@ -251,7 +308,11 @@ export default function CreateApplication() {
                                     </p>
                                 )}
                             </div>
-                            <Button type="submit" size="lg" disabled={form.processing}>
+                            <Button
+                                type="submit"
+                                size="lg"
+                                disabled={form.processing}
+                            >
                                 Submit application
                             </Button>
                         </div>
@@ -266,7 +327,9 @@ function SectionHeading({ title, helper }: { title: string; helper: string }) {
     return (
         <div>
             <h2 className="text-[18px] leading-7 font-semibold">{title}</h2>
-            <p className="mt-1 text-[14px] leading-5 text-muted-foreground">{helper}</p>
+            <p className="mt-1 text-[14px] leading-5 text-muted-foreground">
+                {helper}
+            </p>
         </div>
     );
 }
@@ -351,7 +414,9 @@ function FileDrop({
                     name={name}
                     accept=".pdf,.png,.jpg,.jpeg"
                     className="sr-only"
-                    onChange={(event) => onPick(event.target.files?.[0] ?? null)}
+                    onChange={(event) =>
+                        onPick(event.target.files?.[0] ?? null)
+                    }
                 />
             </label>
             {error && <p className="text-[13px] text-destructive">{error}</p>}

@@ -2,7 +2,11 @@ import { router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { AvcoSidebar } from '@/components/avco/avco-sidebar';
-import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
+import {
+    SidebarInset,
+    SidebarProvider,
+    SidebarTrigger,
+} from '@/components/ui/sidebar';
 import type { BreadcrumbItem } from '@/types';
 
 /**
@@ -22,7 +26,11 @@ export default function AppLayout({
     flashRef.current = flash;
 
     useEffect(() => {
-        const show = (message: { success?: string | null; error?: string | null } | undefined) => {
+        const show = (
+            message:
+                | { success?: string | null; error?: string | null }
+                | undefined,
+        ) => {
             if (message?.success) {
                 toast.success(message.success);
             }
@@ -71,14 +79,21 @@ export default function AppLayout({
             return;
         }
         // The account menu is portaled to document.body, outside the sidebar div.
-        if (next instanceof Element && next.closest('[data-slot="dropdown-menu-content"]')) {
+        if (
+            next instanceof Element &&
+            next.closest('[data-slot="dropdown-menu-content"]')
+        ) {
             return;
         }
         close();
     };
 
     return (
-        <SidebarProvider open={hovered} onOpenChange={setHovered} persist={false}>
+        <SidebarProvider
+            open={hovered}
+            onOpenChange={setHovered}
+            persist={false}
+        >
             <AvcoSidebar
                 onMouseEnter={open}
                 onMouseLeave={close}

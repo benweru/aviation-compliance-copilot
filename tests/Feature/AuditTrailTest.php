@@ -9,6 +9,7 @@ use App\Jobs\RunComplianceCheck;
 use App\Models\AuditEvent;
 use App\Models\User;
 use App\Services\Audit\AuditLog;
+use App\Services\Compliance\ComplianceCheck;
 use App\Services\Workflow\ApplicationWorkflow;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -62,7 +63,7 @@ class AuditTrailTest extends TestCase
         $this->app->instance(AuditLog::class, $audit);
 
         try {
-            app(\App\Services\Compliance\ComplianceCheck::class)->run($application->fresh());
+            app(ComplianceCheck::class)->run($application->fresh());
             $this->fail('Expected RuntimeException from audit failure.');
         } catch (RuntimeException) {
             $this->addToAssertionCount(1);

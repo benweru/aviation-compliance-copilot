@@ -1,6 +1,9 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
-import { ApplicationTable, Pagination } from '@/components/avco/application-table';
+import {
+    ApplicationTable,
+    Pagination,
+} from '@/components/avco/application-table';
 import { PageHeader } from '@/components/avco/page-header';
 import { Button } from '@/components/ui/button';
 import type { ApplicationRow, Paginated } from '@/types/avco';
@@ -41,7 +44,9 @@ export default function Applications({ applications, canCreate }: Props) {
                         rows={applications.data}
                         showFlags={isInspector}
                         hrefFor={(row) =>
-                            isInspector ? `/review/${row.id}` : `/applications/${row.id}`
+                            isInspector
+                                ? `/review/${row.id}`
+                                : `/applications/${row.id}`
                         }
                     />
                     <Pagination

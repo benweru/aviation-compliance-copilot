@@ -103,7 +103,11 @@ export function AvcoSidebar(
                                         <SidebarMenuButton
                                             asChild
                                             isActive={active}
-                                            tooltip={expanded ? undefined : item.title}
+                                            tooltip={
+                                                expanded
+                                                    ? undefined
+                                                    : item.title
+                                            }
                                             className={cn(
                                                 'relative h-10 text-[14px] text-muted-foreground data-[active=true]:bg-white data-[active=true]:text-primary',
                                                 active &&
@@ -113,7 +117,9 @@ export function AvcoSidebar(
                                             <Link
                                                 href={item.href}
                                                 prefetch
-                                                aria-current={active ? 'page' : undefined}
+                                                aria-current={
+                                                    active ? 'page' : undefined
+                                                }
                                             >
                                                 <item.icon />
                                                 <span>{item.title}</span>
@@ -132,7 +138,9 @@ export function AvcoSidebar(
                     <p
                         className={cn(
                             'px-2 text-[12px] leading-4',
-                            ai.online ? 'text-muted-foreground' : 'text-warning',
+                            ai.online
+                                ? 'text-muted-foreground'
+                                : 'text-warning',
                         )}
                     >
                         {ai.label}
@@ -176,7 +184,10 @@ export function AvcoSidebar(
                                     </DropdownMenuLabel>
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem asChild>
-                                        <Link href="/settings/profile" className="cursor-pointer">
+                                        <Link
+                                            href="/settings/profile"
+                                            className="cursor-pointer"
+                                        >
                                             <Settings className="mr-2" />
                                             Settings
                                         </Link>

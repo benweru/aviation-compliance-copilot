@@ -12,7 +12,9 @@ export function HistoryTimeline({
 }: Props) {
     if (history.length === 0) {
         return (
-            <p className="mt-4 text-[15px] text-muted-foreground">{emptyLabel}</p>
+            <p className="mt-4 text-[15px] text-muted-foreground">
+                {emptyLabel}
+            </p>
         );
     }
 

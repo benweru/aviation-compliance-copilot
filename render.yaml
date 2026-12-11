@@ -3,57 +3,57 @@
 # the first time you apply this blueprint. They are not stored in git.
 
 services:
-  - type: web
-    name: avco
-    runtime: docker
-    plan: free
-    region: virginia
-    dockerfilePath: ./Dockerfile
-    dockerContext: .
-    healthCheckPath: /up
-    envVars:
-      - key: APP_NAME
-        value: AvCo
-      - key: APP_ENV
-        value: production
-      - key: APP_DEBUG
-        value: "false"
-      # Render's generate button is not a Laravel key. Run
-      # `php artisan key:generate --show` and paste the full base64: value.
-      - key: APP_KEY
-        sync: false
-      # https://<the service name>.onrender.com with no trailing slash.
-      - key: APP_URL
-        sync: false
-      # Neon direct connection string, not the pooler. Must include sslmode=require.
-      - key: DB_URL
-        sync: false
-      - key: DB_CONNECTION
-        value: pgsql
-      # Used when DB_URL has no sslmode query parameter. Neon rejects plain connections.
-      - key: DB_SSLMODE
-        value: require
-      # Free plan has no background worker. Jobs run inside the web request.
-      - key: QUEUE_CONNECTION
-        value: sync
-      - key: SESSION_DRIVER
-        value: database
-      - key: CACHE_STORE
-        value: database
-      - key: LOG_CHANNEL
-        value: stderr
-      - key: FILESYSTEM_DISK
-        value: local
-      # Leave blank for rule checks only. A key turns on embeddings and AI findings.
-      - key: GEMINI_API_KEY
-        sync: false
-      - key: AVCO_LLM_PROVIDER
-        value: gemini
-      - key: AVCO_TEXT_MODEL
-        value: gemini-3.1-flash-lite
-      - key: AVCO_AI_OFFLINE
-        value: "false"
-      - key: AVCO_SEED_DEMO
-        value: "true"
-      - key: AVCO_SHOW_DEMO_LOGINS
-        value: "true"
+    - type: web
+      name: avco
+      runtime: docker
+      plan: free
+      region: virginia
+      dockerfilePath: ./Dockerfile
+      dockerContext: .
+      healthCheckPath: /up
+      envVars:
+          - key: APP_NAME
+            value: AvCo
+          - key: APP_ENV
+            value: production
+          - key: APP_DEBUG
+            value: 'false'
+          # Render's generate button is not a Laravel key. Run
+          # `php artisan key:generate --show` and paste the full base64: value.
+          - key: APP_KEY
+            sync: false
+          # https://<the service name>.onrender.com with no trailing slash.
+          - key: APP_URL
+            sync: false
+          # Neon direct connection string, not the pooler. Must include sslmode=require.
+          - key: DB_URL
+            sync: false
+          - key: DB_CONNECTION
+            value: pgsql
+          # Used when DB_URL has no sslmode query parameter. Neon rejects plain connections.
+          - key: DB_SSLMODE
+            value: require
+          # Free plan has no background worker. Jobs run inside the web request.
+          - key: QUEUE_CONNECTION
+            value: sync
+          - key: SESSION_DRIVER
+            value: database
+          - key: CACHE_STORE
+            value: database
+          - key: LOG_CHANNEL
+            value: stderr
+          - key: FILESYSTEM_DISK
+            value: local
+          # Leave blank for rule checks only. A key turns on embeddings and AI findings.
+          - key: GEMINI_API_KEY
+            sync: false
+          - key: AVCO_LLM_PROVIDER
+            value: gemini
+          - key: AVCO_TEXT_MODEL
+            value: gemini-3.1-flash-lite
+          - key: AVCO_AI_OFFLINE
+            value: 'false'
+          - key: AVCO_SEED_DEMO
+            value: 'true'
+          - key: AVCO_SHOW_DEMO_LOGINS
+            value: 'true'
