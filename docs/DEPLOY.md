@@ -8,7 +8,7 @@ Cost for this path is free: a Render Free web service (`plan: free` in `render.y
 
 ## 1. Neon database
 
-Create a Neon project in **AWS eu-central-1 (Frankfurt)**, the same region as the Render service below. Neon offers the `vector` extension. The app's migration runs `CREATE EXTENSION IF NOT EXISTS vector`. Neon's owner role is allowed to do that. Use that role. Do not enable the extension by hand.
+Create a Neon project in **AWS us-east-1 (N. Virginia)**, the same region as the Render service below. Neon offers the `vector` extension. The app's migration runs `CREATE EXTENSION IF NOT EXISTS vector`. Neon's owner role is allowed to do that. Use that role. Do not enable the extension by hand.
 
 Copy the **direct** connection string, not the pooled one. The host must not contain `-pooler`. `render.yaml` documents that requirement.
 
