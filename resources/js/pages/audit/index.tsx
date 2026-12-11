@@ -1,7 +1,9 @@
 import { Head, router } from '@inertiajs/react';
 import { ShieldAlert, ShieldCheck } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
+import { Pagination } from '@/components/avco/application-table';
 import { PageHeader } from '@/components/avco/page-header';
+import type { Paginated } from '@/types/avco';
 
 interface AuditEventRow {
     sequence: number;
@@ -13,13 +15,21 @@ interface AuditEventRow {
 }
 
 interface AuditTrailProps {
-    events: AuditEventRow[];
+    events: Paginated<AuditEventRow>;
     chain: {
         intact: boolean;
         broken_sequence: number | null;
     };
     filters: {
         reference: string;
+        action: string;
+        actor_id: number | null;
+        from: string | null;
+        to: string | null;
+    };
+    filterOptions: {
+        actions: string[];
+        actors: { id: number; name: string }[];
     };
 }
 
@@ -27,22 +37,51 @@ export default function AuditTrail({
     events,
     chain,
     filters,
+    filterOptions,
 }: AuditTrailProps) {
     const [reference, setReference] = useState(filters.reference);
+    const [action, setAction] = useState(filters.action);
+    const [actorId, setActorId] = useState(
+        filters.actor_id != null ? String(filters.actor_id) : '',
+    );
+    const [from, setFrom] = useState(filters.from ?? '');
+    const [to, setTo] = useState(filters.to ?? '');
+
+    function queryParams() {
+        const params: Record<string, string> = {};
+        const ref = reference.trim();
+        if (ref) params.reference = ref;
+        if (action) params.action = action;
+        if (actorId) params.actor_id = actorId;
+        if (from) params.from = from;
+        if (to) params.to = to;
+
+        return params;
+    }
 
     function handleFilter(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const trimmed = reference.trim();
-        router.get('/audit', trimmed ? { reference: trimmed } : {}, {
+        router.get('/audit', queryParams(), {
             preserveState: true,
             replace: true,
         });
     }
 
-    function handleClear() {
+    function handleReset() {
         setReference('');
+        setAction('');
+        setActorId('');
+        setFrom('');
+        setTo('');
         router.get('/audit', {}, { preserveState: true, replace: true });
     }
+
+    const hasFilters =
+        Boolean(filters.reference) ||
+        Boolean(filters.action) ||
+        filters.actor_id != null ||
+        Boolean(filters.from) ||
+        Boolean(filters.to);
 
     return (
         <>
@@ -79,33 +118,87 @@ export default function AuditTrail({
                     method="get"
                     action="/audit"
                     onSubmit={handleFilter}
-                    className="mt-8 flex flex-wrap items-center gap-3"
+                    className="mt-8 flex flex-wrap items-end gap-3"
                 >
-                    <label htmlFor="audit-reference" className="sr-only">
-                        Filter by reference
-                    </label>
-                    <input
+                    <LabelledInput
                         id="audit-reference"
-                        name="reference"
-                        type="text"
+                        label="Reference"
                         value={reference}
-                        onChange={(e) => setReference(e.target.value)}
-                        placeholder="Filter by reference (e.g. PEL-2026-04801)"
-                        className="h-9 w-72 rounded-md border border-input bg-background px-3 text-[14px] text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                        onChange={setReference}
+                        placeholder="PEL-2026-04801"
+                        className="w-56"
+                    />
+                    <div className="grid gap-1">
+                        <label
+                            htmlFor="audit-action"
+                            className="text-[12px] font-medium text-muted-foreground"
+                        >
+                            Action
+                        </label>
+                        <select
+                            id="audit-action"
+                            value={action}
+                            onChange={(e) => setAction(e.target.value)}
+                            className="h-9 min-w-[12rem] rounded-md border border-input bg-background px-3 text-[14px]"
+                        >
+                            <option value="">All actions</option>
+                            {filterOptions.actions.map((item) => (
+                                <option key={item} value={item}>
+                                    {item}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                    <div className="grid gap-1">
+                        <label
+                            htmlFor="audit-actor"
+                            className="text-[12px] font-medium text-muted-foreground"
+                        >
+                            Actor
+                        </label>
+                        <select
+                            id="audit-actor"
+                            value={actorId}
+                            onChange={(e) => setActorId(e.target.value)}
+                            className="h-9 min-w-[12rem] rounded-md border border-input bg-background px-3 text-[14px]"
+                        >
+                            <option value="">All actors</option>
+                            {filterOptions.actors.map((item) => (
+                                <option key={item.id} value={item.id}>
+                                    {item.name}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                    <LabelledInput
+                        id="audit-from"
+                        label="From"
+                        type="date"
+                        value={from}
+                        onChange={setFrom}
+                        className="w-40"
+                    />
+                    <LabelledInput
+                        id="audit-to"
+                        label="To"
+                        type="date"
+                        value={to}
+                        onChange={setTo}
+                        className="w-40"
                     />
                     <button
                         type="submit"
-                        className="h-9 rounded-md bg-primary px-4 text-[14px] font-medium text-primary-foreground hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                        className="h-9 rounded-md bg-primary px-4 text-[14px] font-medium text-primary-foreground hover:bg-primary/90"
                     >
-                        Filter
+                        Apply
                     </button>
-                    {filters.reference && (
+                    {hasFilters && (
                         <button
                             type="button"
-                            onClick={handleClear}
-                            className="h-9 rounded-md border border-input bg-background px-3 text-[14px] text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            onClick={handleReset}
+                            className="h-9 rounded-md border border-input bg-background px-3 text-[14px]"
                         >
-                            Clear
+                            Reset
                         </button>
                     )}
                 </form>
@@ -123,7 +216,7 @@ export default function AuditTrail({
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-border">
-                            {events.length === 0 ? (
+                            {events.data.length === 0 ? (
                                 <tr>
                                     <td
                                         colSpan={6}
@@ -133,7 +226,7 @@ export default function AuditTrail({
                                     </td>
                                 </tr>
                             ) : (
-                                events.map((event) => (
+                                events.data.map((event) => (
                                     <tr
                                         key={event.sequence}
                                         className="hover:bg-muted/30"
@@ -162,7 +255,51 @@ export default function AuditTrail({
                         </tbody>
                     </table>
                 </div>
+                <Pagination
+                    shown={events.data.length}
+                    total={events.total}
+                    prev={events.prev_page_url}
+                    next={events.next_page_url}
+                />
             </main>
         </>
+    );
+}
+
+function LabelledInput({
+    id,
+    label,
+    value,
+    onChange,
+    placeholder,
+    type = 'text',
+    className,
+}: {
+    id: string;
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+    placeholder?: string;
+    type?: string;
+    className?: string;
+}) {
+    return (
+        <div className="grid gap-1">
+            <label
+                htmlFor={id}
+                className="text-[12px] font-medium text-muted-foreground"
+            >
+                {label}
+            </label>
+            <input
+                id={id}
+                name={id}
+                type={type}
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+                placeholder={placeholder}
+                className={`h-9 rounded-md border border-input bg-background px-3 text-[14px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${className ?? ''}`}
+            />
+        </div>
     );
 }

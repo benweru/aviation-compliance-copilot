@@ -17,6 +17,8 @@
 
 </div>
 
+**Architecture (data structures, FSM, security, CI):** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+
 ## The problem
 
 Before anyone can fly, a civil aviation authority has to confirm they meet the licensing standards: age, flight experience, a valid medical certificate of the right class, and a consistent identity. In Kenya these rules sit in the **Civil Aviation (Personnel Licensing) Regulations, Legal Notice 95 of 2018 (KCAA)**, which follow ICAO Annex 1. Checking applications against them is largely manual. That makes it slow and inconsistent, and the decisions are hard to audit afterwards.

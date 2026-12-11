@@ -7,6 +7,7 @@ export const STATUS_COLOURS: Record<ApplicationStatus, string> = {
     info_requested: '#92400E',
     approved: '#166534',
     rejected: '#B42318',
+    withdrawn: '#6B7280',
 };
 
 /** Status shown as a small coloured dot plus text (no pill). */

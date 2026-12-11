@@ -3,7 +3,8 @@ export type ApplicationStatus =
     | 'under_review'
     | 'info_requested'
     | 'approved'
-    | 'rejected';
+    | 'rejected'
+    | 'withdrawn';
 
 export type ApplicationRow = {
     id: number;
@@ -99,6 +100,12 @@ export type SharedUser = {
     name: string;
     email: string;
     role: 'applicant' | 'inspector' | 'admin';
+    role_label: string;
     initials: string;
     is_inspector: boolean;
+    phone: string | null;
+    organization: string | null;
+    licence_reference: string | null;
+    timezone: string;
+    email_notifications: boolean;
 };

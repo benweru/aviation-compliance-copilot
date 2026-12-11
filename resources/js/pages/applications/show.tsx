@@ -1,8 +1,17 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { FileText } from 'lucide-react';
+import { useState } from 'react';
 import { PageHeader } from '@/components/avco/page-header';
 import { StatusDot } from '@/components/avco/status-dot';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { HistoryTimeline } from '@/components/avco/history-timeline';
 import { formatDate } from '@/lib/format';
@@ -16,15 +25,19 @@ type Props = {
     application: ApplicationSummary;
     documents: DocumentItem[];
     history: HistoryItem[];
+    canWithdraw: boolean;
 };
 
 export default function ApplicationShow({
     application,
     documents,
     history,
+    canWithdraw,
 }: Props) {
     const isInspector = usePage().props.auth.user?.is_inspector ?? false;
     const form = useForm({ note: '' });
+    const withdrawForm = useForm({ reason: '' });
+    const [withdrawOpen, setWithdrawOpen] = useState(false);
     const canResubmit = application.status === 'info_requested' && !isInspector;
 
     return (
@@ -62,6 +75,78 @@ export default function ApplicationShow({
                             {formatDate(application.submitted_at)}
                         </p>
                     </div>
+
+                    {canWithdraw && (
+                        <div className="mt-6">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="border-destructive/40 text-destructive hover:bg-destructive/5 hover:text-destructive"
+                                onClick={() => setWithdrawOpen(true)}
+                            >
+                                Withdraw application
+                            </Button>
+                        </div>
+                    )}
+
+                    <Dialog open={withdrawOpen} onOpenChange={setWithdrawOpen}>
+                        <DialogContent>
+                            <DialogTitle>
+                                Withdraw this application?
+                            </DialogTitle>
+                            <DialogDescription>
+                                This cannot be undone. Inspectors will no longer
+                                review this file.
+                            </DialogDescription>
+                            <label
+                                htmlFor="withdraw-reason"
+                                className="text-[14px] font-medium"
+                            >
+                                Reason (optional)
+                            </label>
+                            <Textarea
+                                id="withdraw-reason"
+                                value={withdrawForm.data.reason}
+                                onChange={(event) =>
+                                    withdrawForm.setData(
+                                        'reason',
+                                        event.target.value,
+                                    )
+                                }
+                                className="min-h-20"
+                                maxLength={500}
+                            />
+                            {withdrawForm.errors.reason && (
+                                <p className="text-[13px] text-destructive">
+                                    {withdrawForm.errors.reason}
+                                </p>
+                            )}
+                            <DialogFooter>
+                                <DialogClose asChild>
+                                    <Button type="button" variant="outline">
+                                        Cancel
+                                    </Button>
+                                </DialogClose>
+                                <Button
+                                    type="button"
+                                    variant="destructive"
+                                    disabled={withdrawForm.processing}
+                                    onClick={() =>
+                                        withdrawForm.post(
+                                            `/applications/${application.id}/withdraw`,
+                                            {
+                                                preserveScroll: true,
+                                                onSuccess: () =>
+                                                    setWithdrawOpen(false),
+                                            },
+                                        )
+                                    }
+                                >
+                                    Yes, withdraw
+                                </Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
 
                     {canResubmit ? (
                         <form

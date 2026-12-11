@@ -13,6 +13,7 @@ enum ApplicationStatus: string
     case InfoRequested = 'info_requested';
     case Approved = 'approved';
     case Rejected = 'rejected';
+    case Withdrawn = 'withdrawn';
 
     public function label(): string
     {
@@ -22,6 +23,7 @@ enum ApplicationStatus: string
             self::InfoRequested => 'Info requested',
             self::Approved => 'Approved',
             self::Rejected => 'Rejected',
+            self::Withdrawn => 'Withdrawn',
         };
     }
 
@@ -29,11 +31,16 @@ enum ApplicationStatus: string
     public function allowedTransitions(): array
     {
         return match ($this) {
-            self::Submitted => [self::UnderReview],
-            self::UnderReview => [self::Approved, self::Rejected, self::InfoRequested],
-            self::InfoRequested => [self::Submitted],
-            self::Approved, self::Rejected => [], // final
+            self::Submitted => [self::UnderReview, self::Withdrawn],
+            self::UnderReview => [self::Approved, self::Rejected, self::InfoRequested, self::Withdrawn],
+            self::InfoRequested => [self::Submitted, self::Withdrawn],
+            self::Withdrawn, self::Approved, self::Rejected => [],
         };
+    }
+
+    public function canWithdraw(): bool
+    {
+        return $this->canTransitionTo(self::Withdrawn);
     }
 
     public function canTransitionTo(self $to): bool
