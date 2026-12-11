@@ -83,9 +83,10 @@ export default function Evaluation({
                             No evaluation run yet
                         </h2>
                         <p className="mt-2 text-[15px] leading-6 text-muted-foreground">
-                            Run the 36-case synthetic PPL(A) evaluation set to measure
-                            rule precision, recall, citation accuracy, and how the injection
-                            guards and citation verifier behave, offline and deterministically.
+                            Run the 36-case synthetic PPL(A) evaluation set to
+                            measure rule precision, recall, citation accuracy,
+                            and how the injection guards and citation verifier
+                            behave, offline and deterministically.
                         </p>
                     </div>
                 ) : (
@@ -106,7 +107,9 @@ export default function Evaluation({
                             />
                             <StatTile
                                 label="Citation accuracy"
-                                value={formatPercent(latestRun.citation_accuracy)}
+                                value={formatPercent(
+                                    latestRun.citation_accuracy,
+                                )}
                                 detail="Verified clause refs"
                             />
                             <StatTile
@@ -129,12 +132,24 @@ export default function Evaluation({
                                 <table className="w-full text-[14px] leading-5">
                                     <thead>
                                         <tr className="h-10 text-left text-[13px] text-muted-foreground">
-                                            <th className="pl-4 font-normal">Rule code</th>
-                                            <th className="w-[90px] font-normal">TP</th>
-                                            <th className="w-[90px] font-normal">FP</th>
-                                            <th className="w-[90px] font-normal">FN</th>
-                                            <th className="w-[130px] font-normal">Precision</th>
-                                            <th className="w-[130px] pr-4 font-normal">Recall</th>
+                                            <th className="pl-4 font-normal">
+                                                Rule code
+                                            </th>
+                                            <th className="w-[90px] font-normal">
+                                                TP
+                                            </th>
+                                            <th className="w-[90px] font-normal">
+                                                FP
+                                            </th>
+                                            <th className="w-[90px] font-normal">
+                                                FN
+                                            </th>
+                                            <th className="w-[130px] font-normal">
+                                                Precision
+                                            </th>
+                                            <th className="w-[130px] pr-4 font-normal">
+                                                Recall
+                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -152,9 +167,15 @@ export default function Evaluation({
                                                 <td>{stats.tp}</td>
                                                 <td>{stats.fp}</td>
                                                 <td>{stats.fn}</td>
-                                                <td>{formatPercent(stats.precision)}</td>
+                                                <td>
+                                                    {formatPercent(
+                                                        stats.precision,
+                                                    )}
+                                                </td>
                                                 <td className="rounded-r-lg pr-4">
-                                                    {formatPercent(stats.recall)}
+                                                    {formatPercent(
+                                                        stats.recall,
+                                                    )}
                                                 </td>
                                             </tr>
                                         ))}
@@ -169,7 +190,8 @@ export default function Evaluation({
                             </h2>
                             {latestRun.failing_cases.length === 0 ? (
                                 <p className="mt-3 text-[15px] text-muted-foreground">
-                                    All {latestRun.cases} cases matched their expected findings and citations.
+                                    All {latestRun.cases} cases matched their
+                                    expected findings and citations.
                                 </p>
                             ) : (
                                 <ul className="mt-4 space-y-2">
@@ -184,17 +206,27 @@ export default function Evaluation({
                                             <div className="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-[13px] text-muted-foreground">
                                                 {item.missing.length > 0 && (
                                                     <span>
-                                                        Missing: {item.missing.join(', ')}
+                                                        Missing:{' '}
+                                                        {item.missing.join(
+                                                            ', ',
+                                                        )}
                                                     </span>
                                                 )}
                                                 {item.unexpected.length > 0 && (
                                                     <span>
-                                                        Unexpected: {item.unexpected.join(', ')}
+                                                        Unexpected:{' '}
+                                                        {item.unexpected.join(
+                                                            ', ',
+                                                        )}
                                                     </span>
                                                 )}
-                                                {item.wrong_citation.length > 0 && (
+                                                {item.wrong_citation.length >
+                                                    0 && (
                                                     <span>
-                                                        Wrong citation: {item.wrong_citation.join(', ')}
+                                                        Wrong citation:{' '}
+                                                        {item.wrong_citation.join(
+                                                            ', ',
+                                                        )}
                                                     </span>
                                                 )}
                                             </div>

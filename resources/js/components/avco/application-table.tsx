@@ -29,7 +29,9 @@ export function ApplicationTable({
                     <th className="w-[190px] pl-4 font-normal">Reference</th>
                     <th className="font-normal">Applicant</th>
                     <th className="w-[140px] font-normal">Licence type</th>
-                    {showFlags && <th className="w-[120px] font-normal">Flags</th>}
+                    {showFlags && (
+                        <th className="w-[120px] font-normal">Flags</th>
+                    )}
                     <th className="w-[160px] font-normal">Waiting</th>
                     <th className="w-[170px] font-normal">Status</th>
                     <th className="w-14" />
@@ -37,7 +39,8 @@ export function ApplicationTable({
             </thead>
             <tbody>
                 {rows.map((row, i) => {
-                    const overdue = !row.closed && row.days_waiting > row.sla_days;
+                    const overdue =
+                        !row.closed && row.days_waiting > row.sla_days;
 
                     return (
                         <tr
@@ -62,17 +65,27 @@ export function ApplicationTable({
                             {showFlags && (
                                 <td>
                                     {row.flags > 0 ? (
-                                        <span className={cn(row.flags > 1 && 'text-destructive')}>
-                                            {row.flags} {row.flags > 1 ? 'flags' : 'flag'}
+                                        <span
+                                            className={cn(
+                                                row.flags > 1 &&
+                                                    'text-destructive',
+                                            )}
+                                        >
+                                            {row.flags}{' '}
+                                            {row.flags > 1 ? 'flags' : 'flag'}
                                         </span>
                                     ) : (
-                                        <span className="text-muted-foreground">None</span>
+                                        <span className="text-muted-foreground">
+                                            None
+                                        </span>
                                     )}
                                 </td>
                             )}
                             <td>
                                 {row.closed ? (
-                                    <span className="text-muted-foreground">Closed</span>
+                                    <span className="text-muted-foreground">
+                                        Closed
+                                    </span>
                                 ) : overdue ? (
                                     <span className="text-destructive">
                                         {row.days_waiting} days, overdue
@@ -82,7 +95,10 @@ export function ApplicationTable({
                                 )}
                             </td>
                             <td>
-                                <StatusDot status={row.status} label={row.status_label} />
+                                <StatusDot
+                                    status={row.status}
+                                    label={row.status_label}
+                                />
                             </td>
                             <td className="rounded-r-lg">
                                 {row.inspector && (
@@ -120,7 +136,9 @@ export function Pagination({
                 <button
                     type="button"
                     disabled={!prev}
-                    onClick={() => prev && router.visit(prev, { preserveScroll: true })}
+                    onClick={() =>
+                        prev && router.visit(prev, { preserveScroll: true })
+                    }
                     className={cn(prev && 'font-medium text-foreground')}
                 >
                     Previous
@@ -128,7 +146,9 @@ export function Pagination({
                 <button
                     type="button"
                     disabled={!next}
-                    onClick={() => next && router.visit(next, { preserveScroll: true })}
+                    onClick={() =>
+                        next && router.visit(next, { preserveScroll: true })
+                    }
                     className={cn(next && 'font-medium text-foreground')}
                 >
                     Next

@@ -29,7 +29,10 @@ export function TextTabs({
 }) {
     const links = tabs.some((tab) => tab.href);
 
-    const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const onKeyDown = (
+        event: KeyboardEvent<HTMLButtonElement>,
+        index: number,
+    ) => {
         let next: number | null = null;
         if (event.key === 'ArrowRight') {
             next = (index + 1) % tabs.length;
@@ -50,7 +53,10 @@ export function TextTabs({
     };
 
     return (
-        <div className="flex h-12 gap-8 text-[15px]" role={links ? undefined : 'tablist'}>
+        <div
+            className="flex h-12 gap-8 text-[15px]"
+            role={links ? undefined : 'tablist'}
+        >
             {tabs.map((tab, index) => {
                 const isActive = tab.key === active;
                 const className = cn(

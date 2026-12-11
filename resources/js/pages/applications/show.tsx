@@ -6,7 +6,11 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { HistoryTimeline } from '@/components/avco/history-timeline';
 import { formatDate } from '@/lib/format';
-import type { ApplicationSummary, DocumentItem, HistoryItem } from '@/types/avco';
+import type {
+    ApplicationSummary,
+    DocumentItem,
+    HistoryItem,
+} from '@/types/avco';
 
 type Props = {
     application: ApplicationSummary;
@@ -14,7 +18,11 @@ type Props = {
     history: HistoryItem[];
 };
 
-export default function ApplicationShow({ application, documents, history }: Props) {
+export default function ApplicationShow({
+    application,
+    documents,
+    history,
+}: Props) {
     const isInspector = usePage().props.auth.user?.is_inspector ?? false;
     const form = useForm({ note: '' });
     const canResubmit = application.status === 'info_requested' && !isInspector;
@@ -49,7 +57,8 @@ export default function ApplicationShow({ application, documents, history }: Pro
                         }
                     />
                     <p className="mt-1 text-[15px] text-muted-foreground">
-                        {application.licence_type} · Submitted {formatDate(application.submitted_at)}
+                        {application.licence_type} · Submitted{' '}
+                        {formatDate(application.submitted_at)}
                     </p>
                 </div>
 
@@ -58,47 +67,71 @@ export default function ApplicationShow({ application, documents, history }: Pro
                         className="mt-8 max-w-[720px] rounded-xl bg-muted p-6"
                         onSubmit={(event) => {
                             event.preventDefault();
-                            form.post(`/applications/${application.id}/resubmit`, {
-                                preserveScroll: true,
-                            });
+                            form.post(
+                                `/applications/${application.id}/resubmit`,
+                                {
+                                    preserveScroll: true,
+                                },
+                            );
                         }}
                     >
-                        <p className="text-[13px] text-muted-foreground">Inspector's reason</p>
+                        <p className="text-[13px] text-muted-foreground">
+                            Inspector's reason
+                        </p>
                         <p className="mt-2 text-[15px] leading-6">
                             {application.decision_reason}
                         </p>
-                        <label htmlFor="resubmit-note" className="mt-6 block text-[14px] font-medium">
+                        <label
+                            htmlFor="resubmit-note"
+                            className="mt-6 block text-[14px] font-medium"
+                        >
                             Your response
                         </label>
                         <Textarea
                             id="resubmit-note"
                             name="note"
                             value={form.data.note}
-                            onChange={(event) => form.setData('note', event.target.value)}
+                            onChange={(event) =>
+                                form.setData('note', event.target.value)
+                            }
                             className="mt-2 min-h-24 bg-white"
                             maxLength={2000}
                         />
                         {form.errors.note && (
-                            <p className="mt-2 text-[13px] text-destructive">{form.errors.note}</p>
+                            <p className="mt-2 text-[13px] text-destructive">
+                                {form.errors.note}
+                            </p>
                         )}
-                        <Button type="submit" className="mt-4" disabled={form.processing}>
+                        <Button
+                            type="submit"
+                            className="mt-4"
+                            disabled={form.processing}
+                        >
                             Resubmit application
                         </Button>
                     </form>
                 ) : (
                     application.decision_reason && (
                         <div className="mt-8 max-w-[720px] rounded-xl bg-muted p-6">
-                            <p className="text-[13px] text-muted-foreground">Inspector's decision</p>
-                            <p className="mt-2 text-[15px] leading-6">{application.decision_reason}</p>
+                            <p className="text-[13px] text-muted-foreground">
+                                Inspector's decision
+                            </p>
+                            <p className="mt-2 text-[15px] leading-6">
+                                {application.decision_reason}
+                            </p>
                         </div>
                     )
                 )}
 
                 {/* Findings stay on the inspector review screen. This page is the applicant's record. */}
                 <section className="mt-12 max-w-[720px]">
-                    <h2 className="text-[18px] leading-7 font-semibold">Documents</h2>
+                    <h2 className="text-[18px] leading-7 font-semibold">
+                        Documents
+                    </h2>
                     {documents.length === 0 ? (
-                        <p className="mt-4 text-[15px] text-muted-foreground">None uploaded.</p>
+                        <p className="mt-4 text-[15px] text-muted-foreground">
+                            None uploaded.
+                        </p>
                     ) : (
                         <ul className="mt-4 space-y-3">
                             {documents.map((document) => (
@@ -119,7 +152,9 @@ export default function ApplicationShow({ application, documents, history }: Pro
                 </section>
 
                 <section className="mt-12 max-w-[720px]">
-                    <h2 className="text-[18px] leading-7 font-semibold">History</h2>
+                    <h2 className="text-[18px] leading-7 font-semibold">
+                        History
+                    </h2>
                     <HistoryTimeline history={history} />
                 </section>
             </main>

@@ -67,10 +67,12 @@ Fixed: 4. Medium — citation accuracy matches refs one-to-one; N/A when there a
 Fixed: 5. Medium — injection passes only with no missing, unexpected, or wrong-citation findings (`EvaluationScorerTest`).
 
 ## Step 2 review (gpt-6.2-sol-medium), open follow-ups
+
 Fixed: 1. Medium — resubmit re-check is retryable (`afterCommit`/`afterResponse`, job backoff); redirect stands if sync check throws (`WorkflowTest`).
 Fixed: 2. Medium — `ReviewPresenter` validates dates as strict `Y-m-d` (`BadDateTest`).
 
 ## Phase 2B audit trail review (gpt-6.2-sol-medium)
+
 Fixed (tests first): free-text reasons and notes removed from the immutable payload; `check.completed` records the run id the check returned; payload keys sorted with `SORT_STRING`.
 
 Fixed: 1. Medium — `check.completed` is written inside the check transaction (`AuditTrailTest`).

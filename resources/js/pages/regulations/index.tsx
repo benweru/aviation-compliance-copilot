@@ -23,7 +23,12 @@ type Props = {
     embeddedClauses: number;
 };
 
-export default function Regulations({ clauses, query, totalClauses, embeddedClauses }: Props) {
+export default function Regulations({
+    clauses,
+    query,
+    totalClauses,
+    embeddedClauses,
+}: Props) {
     const [search, setSearch] = useState(query);
 
     // Debounced search: update the URL 300ms after typing stops.
@@ -33,7 +38,11 @@ export default function Regulations({ clauses, query, totalClauses, embeddedClau
         }
 
         const timer = window.setTimeout(() => {
-            router.get('/regulations', { q: search || undefined }, { preserveState: true, replace: true });
+            router.get(
+                '/regulations',
+                { q: search || undefined },
+                { preserveState: true, replace: true },
+            );
         }, 300);
 
         return () => window.clearTimeout(timer);
@@ -69,15 +78,20 @@ export default function Regulations({ clauses, query, totalClauses, embeddedClau
 
                 {query && (
                     <p className="mt-6 text-[15px]">
-                        {clauses.data.length} results for “{query}”, best match first
+                        {clauses.data.length} results for “{query}”, best match
+                        first
                     </p>
                 )}
 
                 <div className={query ? 'mt-2' : 'mt-6'}>
                     {clauses.data.length === 0 ? (
-                        <p className="py-16 text-center text-muted-foreground">Nothing here yet.</p>
+                        <p className="py-16 text-center text-muted-foreground">
+                            Nothing here yet.
+                        </p>
                     ) : (
-                        clauses.data.map((clause) => <ClauseRow key={clause.id} clause={clause} />)
+                        clauses.data.map((clause) => (
+                            <ClauseRow key={clause.id} clause={clause} />
+                        ))
                     )}
                     <Pagination
                         shown={clauses.data.length}
@@ -98,11 +112,21 @@ function ClauseRow({ clause }: { clause: Clause }) {
     return (
         <article className="border-b border-[#EDEEF1] py-5 text-[15px] leading-6 last:border-b-0">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <span className="font-mono text-[13px] text-primary">{clause.clause_ref}</span>
-                {clause.heading && <span className="font-medium">{clause.heading}</span>}
-                {place && <span className="text-[13px] text-muted-foreground">{place}</span>}
+                <span className="font-mono text-[13px] text-primary">
+                    {clause.clause_ref}
+                </span>
+                {clause.heading && (
+                    <span className="font-medium">{clause.heading}</span>
+                )}
+                {place && (
+                    <span className="text-[13px] text-muted-foreground">
+                        {place}
+                    </span>
+                )}
                 {clause.page != null && (
-                    <span className="ml-auto text-[13px] text-muted-foreground">p. {clause.page}</span>
+                    <span className="ml-auto text-[13px] text-muted-foreground">
+                        p. {clause.page}
+                    </span>
                 )}
             </div>
             <p className={cn('mt-2', !open && 'line-clamp-3')}>{clause.text}</p>

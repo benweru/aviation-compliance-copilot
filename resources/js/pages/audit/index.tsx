@@ -23,17 +23,20 @@ interface AuditTrailProps {
     };
 }
 
-export default function AuditTrail({ events, chain, filters }: AuditTrailProps) {
+export default function AuditTrail({
+    events,
+    chain,
+    filters,
+}: AuditTrailProps) {
     const [reference, setReference] = useState(filters.reference);
 
     function handleFilter(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const trimmed = reference.trim();
-        router.get(
-            '/audit',
-            trimmed ? { reference: trimmed } : {},
-            { preserveState: true, replace: true },
-        );
+        router.get('/audit', trimmed ? { reference: trimmed } : {}, {
+            preserveState: true,
+            replace: true,
+        });
     }
 
     function handleClear() {
@@ -131,7 +134,10 @@ export default function AuditTrail({ events, chain, filters }: AuditTrailProps) 
                                 </tr>
                             ) : (
                                 events.map((event) => (
-                                    <tr key={event.sequence} className="hover:bg-muted/30">
+                                    <tr
+                                        key={event.sequence}
+                                        className="hover:bg-muted/30"
+                                    >
                                         <td className="px-4 py-3 font-mono text-[13px] text-muted-foreground">
                                             {event.sequence}
                                         </td>

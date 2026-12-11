@@ -1,7 +1,10 @@
 import { Head, router } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { ApplicationTable, Pagination } from '@/components/avco/application-table';
+import {
+    ApplicationTable,
+    Pagination,
+} from '@/components/avco/application-table';
 import { PageHeader } from '@/components/avco/page-header';
 import { TextTabs } from '@/components/avco/text-tabs';
 import { Button } from '@/components/ui/button';
@@ -23,7 +26,12 @@ const STATUS_TABS = [
     ['rejected', 'Rejected'],
 ] as const;
 
-export default function Queue({ applications, counts, waiting, filters }: Props) {
+export default function Queue({
+    applications,
+    counts,
+    waiting,
+    filters,
+}: Props) {
     const [search, setSearch] = useState(filters.search);
     const [claiming, setClaiming] = useState(false);
 
@@ -35,7 +43,10 @@ export default function Queue({ applications, counts, waiting, filters }: Props)
         const timer = window.setTimeout(() => {
             router.get(
                 '/queue',
-                { status: filters.status ?? undefined, search: search || undefined },
+                {
+                    status: filters.status ?? undefined,
+                    search: search || undefined,
+                },
                 { preserveState: true, replace: true },
             );
         }, 300);
@@ -64,10 +75,14 @@ export default function Queue({ applications, counts, waiting, filters }: Props)
                             size="lg"
                             disabled={claiming || waiting === 0}
                             onClick={() =>
-                                router.post('/queue/claim-next', {}, {
-                                    onStart: () => setClaiming(true),
-                                    onFinish: () => setClaiming(false),
-                                })
+                                router.post(
+                                    '/queue/claim-next',
+                                    {},
+                                    {
+                                        onStart: () => setClaiming(true),
+                                        onFinish: () => setClaiming(false),
+                                    },
+                                )
                             }
                         >
                             Claim next application
