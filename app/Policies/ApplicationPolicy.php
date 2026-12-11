@@ -61,4 +61,10 @@ class ApplicationPolicy
         return $application->applicant_id === $user->id
             && $application->status === ApplicationStatus::InfoRequested;
     }
+
+    public function withdraw(User $user, Application $application): bool
+    {
+        return $application->applicant_id === $user->id
+            && $application->status->canWithdraw();
+    }
 }

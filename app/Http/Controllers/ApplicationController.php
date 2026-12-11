@@ -6,6 +6,7 @@ use App\Exceptions\InvalidTransition;
 use App\Http\Presenters\ApplicationPresenter;
 use App\Http\Requests\ResubmitRequest;
 use App\Http\Requests\StoreApplicationRequest;
+use App\Http\Requests\WithdrawApplicationRequest;
 use App\Jobs\RunComplianceCheck;
 use App\Models\Application;
 use App\Services\Workflow\ApplicationWorkflow;
@@ -64,10 +65,13 @@ class ApplicationController extends Controller
 
         $application->load(['documents', 'statusChanges.actor']);
 
+        $user = request()->user();
+
         return Inertia::render('applications/show', [
             'application' => ApplicationPresenter::summary($application),
             'documents' => $application->documents->map(fn ($d) => ApplicationPresenter::document($d)),
             'history' => $application->statusChanges->map(fn ($c) => ApplicationPresenter::history($c)),
+            'canWithdraw' => $user->can('withdraw', $application),
         ]);
     }
 
@@ -81,5 +85,17 @@ class ApplicationController extends Controller
 
         return redirect()->route('applications.show', $application)
             ->with('success', "Application {$application->reference} resubmitted.");
+    }
+
+    public function withdraw(WithdrawApplicationRequest $request, Application $application, ApplicationWorkflow $workflow): RedirectResponse
+    {
+        try {
+            $workflow->withdraw($application, $request->user(), $request->validated('reason'));
+        } catch (InvalidTransition $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('applications.show', $application)
+            ->with('success', "Application {$application->reference} withdrawn.");
     }
 }

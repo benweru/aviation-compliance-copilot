@@ -5,14 +5,30 @@ import DeleteUser from '@/components/delete-user';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/profile';
-import type { Auth } from '@/types';
+import type { SharedUser } from '@/types/avco';
 import { send } from '@/routes/verification';
 
+const TIMEZONE_OPTIONS = [
+    'Africa/Nairobi',
+    'Africa/Johannesburg',
+    'Africa/Cairo',
+    'UTC',
+    'Europe/London',
+    'Europe/Paris',
+    'America/New_York',
+    'America/Chicago',
+    'America/Los_Angeles',
+    'Asia/Dubai',
+    'Asia/Singapore',
+    'Australia/Sydney',
+];
+
 type PageProps = {
-    auth: Auth;
+    auth: { user: SharedUser & { email_verified_at: string | null } };
 };
 
 export default function Profile({
@@ -23,6 +39,7 @@ export default function Profile({
     status?: string;
 }) {
     const { auth } = usePage<PageProps>().props;
+    const user = auth.user;
 
     return (
         <>
@@ -34,8 +51,15 @@ export default function Profile({
                 <Heading
                     variant="small"
                     title="Profile"
-                    description="Update your name and email address"
+                    description="Your account details for licence applications and notifications"
                 />
+
+                <p className="text-[14px] text-muted-foreground">
+                    Role:{' '}
+                    <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 font-medium text-foreground">
+                        {user.role_label}
+                    </span>
+                </p>
 
                 <Form
                     {...ProfileController.update.form()}
@@ -52,7 +76,7 @@ export default function Profile({
                                 <Input
                                     id="name"
                                     className="mt-1 block w-full"
-                                    defaultValue={auth.user.name}
+                                    defaultValue={user.name}
                                     name="name"
                                     required
                                     autoComplete="name"
@@ -72,7 +96,7 @@ export default function Profile({
                                     id="email"
                                     type="email"
                                     className="mt-1 block w-full"
-                                    defaultValue={auth.user.email}
+                                    defaultValue={user.email}
                                     name="email"
                                     required
                                     autoComplete="username"
@@ -85,15 +109,91 @@ export default function Profile({
                                 />
                             </div>
 
+                            <div className="grid gap-2">
+                                <Label htmlFor="phone">Phone</Label>
+                                <Input
+                                    id="phone"
+                                    name="phone"
+                                    defaultValue={user.phone ?? ''}
+                                    placeholder="+254 700 000000"
+                                />
+                                <InputError message={errors.phone} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="organization">
+                                    Organisation
+                                </Label>
+                                <Input
+                                    id="organization"
+                                    name="organization"
+                                    defaultValue={user.organization ?? ''}
+                                    placeholder="Flying club / ATO / Authority unit"
+                                />
+                                <p className="text-[13px] text-muted-foreground">
+                                    Flying club / ATO / Authority unit
+                                </p>
+                                <InputError message={errors.organization} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="licence_reference">
+                                    Licence reference
+                                </Label>
+                                <Input
+                                    id="licence_reference"
+                                    name="licence_reference"
+                                    defaultValue={user.licence_reference ?? ''}
+                                    placeholder="KCAA licence, AME or inspector reference"
+                                />
+                                <p className="text-[13px] text-muted-foreground">
+                                    KCAA licence, AME or inspector reference
+                                </p>
+                                <InputError
+                                    message={errors.licence_reference}
+                                />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="timezone">Timezone</Label>
+                                <select
+                                    id="timezone"
+                                    name="timezone"
+                                    defaultValue={user.timezone}
+                                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-[14px]"
+                                    required
+                                >
+                                    {TIMEZONE_OPTIONS.map((zone) => (
+                                        <option key={zone} value={zone}>
+                                            {zone}
+                                        </option>
+                                    ))}
+                                </select>
+                                <InputError message={errors.timezone} />
+                            </div>
+
+                            <p className="flex items-center gap-2">
+                                <Checkbox
+                                    id="email_notifications"
+                                    name="email_notifications"
+                                    defaultChecked={user.email_notifications}
+                                    value="1"
+                                />
+                                <Label htmlFor="email_notifications">
+                                    Email notifications for application updates
+                                </Label>
+                            </p>
+                            <InputError message={errors.email_notifications} />
+
                             {mustVerifyEmail &&
-                                auth.user.email_verified_at === null && (
+                                user.email_verified_at === null && (
                                     <div>
                                         <p className="-mt-4 text-sm text-muted-foreground">
                                             Your email address is unverified.{' '}
                                             <Link
                                                 href={send()}
                                                 as="button"
-                                                className="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
+                                                className="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current!"
                                             >
                                                 Click here to re-send the
                                                 verification email.

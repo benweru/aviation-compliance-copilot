@@ -10,6 +10,15 @@ class ProfileUpdateTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** @return array<string, mixed> */
+    private function baseProfileFields(): array
+    {
+        return [
+            'timezone' => 'Africa/Nairobi',
+            'email_notifications' => true,
+        ];
+    }
+
     public function test_profile_page_is_displayed()
     {
         $user = User::factory()->create();
@@ -30,6 +39,11 @@ class ProfileUpdateTest extends TestCase
             ->patch(route('profile.update'), [
                 'name' => 'Test User',
                 'email' => 'test@example.com',
+                'phone' => '+254 700 123456',
+                'organization' => 'Nairobi Flying Club',
+                'licence_reference' => 'KCAA-PPL-001',
+                'timezone' => 'Africa/Nairobi',
+                'email_notifications' => false,
             ]);
 
         $response
@@ -40,7 +54,29 @@ class ProfileUpdateTest extends TestCase
 
         $this->assertSame('Test User', $user->name);
         $this->assertSame('test@example.com', $user->email);
+        $this->assertSame('+254 700 123456', $user->phone);
+        $this->assertSame('Nairobi Flying Club', $user->organization);
+        $this->assertSame('KCAA-PPL-001', $user->licence_reference);
+        $this->assertSame('Africa/Nairobi', $user->timezone);
+        $this->assertFalse($user->email_notifications);
         $this->assertNull($user->email_verified_at);
+    }
+
+    public function test_invalid_timezone_and_phone_are_rejected(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->from(route('profile.edit'))
+            ->patch(route('profile.update'), [
+                'name' => $user->name,
+                'email' => $user->email,
+                'timezone' => 'Not/A_Real_Zone',
+                'phone' => 'call me maybe',
+                'email_notifications' => true,
+            ])
+            ->assertSessionHasErrors(['timezone', 'phone'])
+            ->assertRedirect(route('profile.edit'));
     }
 
     public function test_email_is_stored_in_lowercase_so_the_user_can_still_log_in()
@@ -49,10 +85,10 @@ class ProfileUpdateTest extends TestCase
 
         $this
             ->actingAs($user)
-            ->patch(route('profile.update'), [
+            ->patch(route('profile.update'), array_merge($this->baseProfileFields(), [
                 'name' => 'Test User',
                 'email' => 'Test@Example.com',
-            ])
+            ]))
             ->assertSessionHasNoErrors();
 
         $this->assertSame('test@example.com', $user->refresh()->email);
@@ -76,10 +112,10 @@ class ProfileUpdateTest extends TestCase
         $response = $this
             ->actingAs($user)
             ->from(route('profile.edit'))
-            ->patch(route('profile.update'), [
+            ->patch(route('profile.update'), array_merge($this->baseProfileFields(), [
                 'name' => 'Test User',
                 'email' => 'Taken@Example.com',
-            ]);
+            ]));
 
         $response
             ->assertSessionHasErrors('email')
@@ -92,10 +128,10 @@ class ProfileUpdateTest extends TestCase
 
         $response = $this
             ->actingAs($user)
-            ->patch(route('profile.update'), [
+            ->patch(route('profile.update'), array_merge($this->baseProfileFields(), [
                 'name' => 'Test User',
                 'email' => $user->email,
-            ]);
+            ]));
 
         $response
             ->assertSessionHasNoErrors()

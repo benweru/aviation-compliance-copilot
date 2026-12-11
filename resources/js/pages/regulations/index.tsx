@@ -16,9 +16,17 @@ type Clause = {
     page: number | null;
 };
 
+type PartOption = {
+    part: string;
+    count: number;
+};
+
 type Props = {
     clauses: Paginated<Clause>;
     query: string;
+    part: string | null;
+    jump: string | null;
+    parts: PartOption[];
     totalClauses: number;
     embeddedClauses: number;
 };
@@ -26,10 +34,29 @@ type Props = {
 export default function Regulations({
     clauses,
     query,
+    part,
+    jump,
+    parts,
     totalClauses,
     embeddedClauses,
 }: Props) {
     const [search, setSearch] = useState(query);
+    const [jumpValue, setJumpValue] = useState(jump ?? '');
+
+    function browseParams(overrides: Record<string, string | undefined> = {}) {
+        const params: Record<string, string | undefined> = {
+            part: part ?? undefined,
+            jump: (overrides.jump ?? jumpValue) || undefined,
+            ...overrides,
+        };
+        if ('part' in overrides) {
+            params.part = overrides.part;
+        }
+
+        return Object.fromEntries(
+            Object.entries(params).filter(([, value]) => value),
+        );
+    }
 
     // Debounced search: update the URL 300ms after typing stops.
     useEffect(() => {
@@ -59,16 +86,104 @@ export default function Regulations({
                     description={`Civil Aviation (Personnel Licensing) Regulations, 2018 · Legal Notice No. 95 · ${totalClauses} clauses`}
                 />
 
-                <label className="mt-8 flex h-10 w-full max-w-[520px] items-center gap-2 rounded-lg bg-muted px-3 text-[14px] text-muted-foreground focus-within:shadow-[0_0_0_3px_rgba(227,116,99,.25)]">
-                    <Search className="size-4 shrink-0" />
-                    <input
-                        value={search}
-                        onChange={(event) => setSearch(event.target.value)}
-                        placeholder="Search clauses, e.g. medical certificate validity"
-                        className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground focus-visible:shadow-none"
-                        aria-label="Search clauses, e.g. medical certificate validity"
-                    />
-                </label>
+                <div className="sticky top-0 z-10 -mx-12 mt-8 border-b border-border bg-background/90 px-12 py-4 backdrop-blur-sm">
+                    <div className="flex flex-wrap items-center gap-3">
+                        <div className="grid gap-1">
+                            <label
+                                htmlFor="reg-part"
+                                className="text-[12px] font-medium text-muted-foreground"
+                            >
+                                Part
+                            </label>
+                            <select
+                                id="reg-part"
+                                value={part ?? ''}
+                                onChange={(event) => {
+                                    router.get(
+                                        '/regulations',
+                                        browseParams({
+                                            part:
+                                                event.target.value || undefined,
+                                        }),
+                                        { preserveState: true, replace: true },
+                                    );
+                                }}
+                                className="h-10 min-w-[10rem] rounded-lg border border-input bg-background px-3 text-[14px]"
+                            >
+                                <option value="">All parts</option>
+                                {parts.map((item) => (
+                                    <option key={item.part} value={item.part}>
+                                        {item.part} ({item.count})
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div className="grid gap-1">
+                            <label
+                                htmlFor="reg-jump"
+                                className="text-[12px] font-medium text-muted-foreground"
+                            >
+                                Jump
+                            </label>
+                            <input
+                                id="reg-jump"
+                                value={jumpValue}
+                                onChange={(event) =>
+                                    setJumpValue(event.target.value)
+                                }
+                                onKeyDown={(event) => {
+                                    if (event.key === 'Enter') {
+                                        event.preventDefault();
+                                        router.get(
+                                            '/regulations',
+                                            browseParams(),
+                                            {
+                                                preserveState: true,
+                                                replace: true,
+                                            },
+                                        );
+                                    }
+                                }}
+                                placeholder="Jump to e.g. 61.103"
+                                className="h-10 w-44 rounded-lg border border-input bg-background px-3 text-[14px]"
+                            />
+                        </div>
+
+                        {(part || jump) && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setJumpValue('');
+                                    router.get(
+                                        '/regulations',
+                                        {},
+                                        {
+                                            preserveState: true,
+                                            replace: true,
+                                        },
+                                    );
+                                }}
+                                className="mt-5 h-10 rounded-lg border border-input px-3 text-[14px]"
+                            >
+                                Clear
+                            </button>
+                        )}
+
+                        <label className="mt-5 flex h-10 min-w-[280px] flex-1 items-center gap-2 rounded-lg bg-muted px-3 text-[14px] text-muted-foreground focus-within:shadow-[0_0_0_3px_rgba(227,116,99,.25)]">
+                            <Search className="size-4 shrink-0" />
+                            <input
+                                value={search}
+                                onChange={(event) =>
+                                    setSearch(event.target.value)
+                                }
+                                placeholder="Search clauses, e.g. medical certificate validity"
+                                className="min-w-0 flex-1 bg-transparent text-foreground outline-none"
+                                aria-label="Search clauses"
+                            />
+                        </label>
+                    </div>
+                </div>
 
                 <p className="mt-3 text-[13px] text-muted-foreground">
                     {embeddedClauses > 0

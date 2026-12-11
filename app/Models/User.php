@@ -26,10 +26,15 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
+ * @property string|null $phone
+ * @property string|null $organization
+ * @property string|null $licence_reference
+ * @property string $timezone
+ * @property bool $email_notifications
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password', 'role'])]
+#[Fillable(['name', 'email', 'password', 'role', 'phone', 'organization', 'licence_reference', 'timezone', 'email_notifications'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
@@ -37,7 +42,11 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     /** New users are applicants unless given another role. */
-    protected $attributes = ['role' => 'applicant'];
+    protected $attributes = [
+        'role' => 'applicant',
+        'timezone' => 'Africa/Nairobi',
+        'email_notifications' => true,
+    ];
 
     /**
      * Get the attributes that should be cast.
@@ -51,6 +60,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'role' => Role::class,
+            'email_notifications' => 'boolean',
         ];
     }
 

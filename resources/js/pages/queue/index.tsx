@@ -24,6 +24,7 @@ const STATUS_TABS = [
     ['info_requested', 'Info requested'],
     ['approved', 'Approved'],
     ['rejected', 'Rejected'],
+    ['withdrawn', 'Withdrawn'],
 ] as const;
 
 export default function Queue({

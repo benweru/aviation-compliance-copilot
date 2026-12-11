@@ -36,12 +36,14 @@ class QueueController extends Controller
             ->withQueryString();
 
         $counts = Application::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        $statusCounts = collect(ApplicationStatus::cases())->mapWithKeys(fn ($s) => [$s->value => (int) ($counts[$s->value] ?? 0)]);
+        $activeTotal = $statusCounts->except(ApplicationStatus::Withdrawn->value)->sum();
 
         return Inertia::render('queue/index', [
             'applications' => $applications->through(fn ($a) => ApplicationPresenter::row($a)),
             'counts' => [
-                'all' => $counts->sum(),
-                ...collect(ApplicationStatus::cases())->mapWithKeys(fn ($s) => [$s->value => (int) ($counts[$s->value] ?? 0)]),
+                'all' => $activeTotal,
+                ...$statusCounts->all(),
             ],
             'waiting' => Application::query()
                 ->where('status', ApplicationStatus::Submitted)

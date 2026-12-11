@@ -189,6 +189,37 @@ class ApplicationWorkflow
         return $application;
     }
 
+    /** The applicant withdraws before a final decision. */
+    public function withdraw(Application $application, User $applicant, ?string $reason = null): Application
+    {
+        $reason = $reason !== null ? trim($reason) : null;
+        if ($reason === '') {
+            $reason = null;
+        }
+
+        return DB::transaction(function () use ($application, $applicant, $reason) {
+            $this->lockInto($application);
+
+            if ((int) $application->applicant_id !== (int) $applicant->id) {
+                throw new AuthorizationException('Only the applicant can withdraw this application.');
+            }
+
+            // Bumping check_revision makes any in-flight compliance job discard its result.
+            $application->forceFill([
+                'inspector_id' => null,
+                'claimed_at' => null,
+                'check_revision' => $application->check_revision + 1,
+            ]);
+            $this->transition($application, ApplicationStatus::Withdrawn, $applicant, $reason);
+
+            $this->audit->record('application.withdrawn', $applicant, $application, [
+                'reference' => $application->reference,
+            ]);
+
+            return $application;
+        });
+    }
+
     private function transition(Application $application, ApplicationStatus $to, User $actor, ?string $reason = null): void
     {
         $from = $application->status;

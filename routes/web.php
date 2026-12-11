@@ -25,6 +25,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('applications', [ApplicationController::class, 'store'])->middleware('throttle:10,1')->name('applications.store');
     Route::get('applications/{application}', [ApplicationController::class, 'show'])->name('applications.show');
     Route::post('applications/{application}/resubmit', [ApplicationController::class, 'resubmit'])->middleware('throttle:10,1')->name('applications.resubmit');
+    Route::post('applications/{application}/withdraw', [ApplicationController::class, 'withdraw'])->middleware('throttle:10,1')->name('applications.withdraw');
 
     // Inspector side
     Route::get('queue', [QueueController::class, 'index'])->name('queue.index');

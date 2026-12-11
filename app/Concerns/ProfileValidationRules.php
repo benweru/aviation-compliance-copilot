@@ -19,6 +19,11 @@ trait ProfileValidationRules
         return [
             'name' => $this->nameRules(),
             'email' => $this->emailRules($userId),
+            'phone' => ['nullable', 'string', 'regex:/^[\d+\s\-]+$/', 'max:32'],
+            'organization' => ['nullable', 'string', 'max:120'],
+            'licence_reference' => ['nullable', 'string', 'max:64'],
+            'timezone' => ['required', 'string', 'max:64', Rule::in(timezone_identifiers_list())],
+            'email_notifications' => ['boolean'],
         ];
     }
 

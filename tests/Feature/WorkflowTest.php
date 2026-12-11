@@ -144,18 +144,20 @@ class WorkflowTest extends TestCase
 
     public function test_status_transitions_match_the_documented_table(): void
     {
-        // Submitted -> under review.
-        // Under review -> approved, rejected, or info requested.
-        // Info requested -> submitted only.
-        // Approved and rejected are final.
+        // Submitted -> under review or withdrawn.
+        // Under review -> approved, rejected, info requested, or withdrawn.
+        // Info requested -> submitted or withdrawn.
+        // Withdrawn, approved and rejected are final.
         $allowed = [
-            ApplicationStatus::Submitted->value => [ApplicationStatus::UnderReview],
+            ApplicationStatus::Submitted->value => [ApplicationStatus::UnderReview, ApplicationStatus::Withdrawn],
             ApplicationStatus::UnderReview->value => [
                 ApplicationStatus::Approved,
                 ApplicationStatus::Rejected,
                 ApplicationStatus::InfoRequested,
+                ApplicationStatus::Withdrawn,
             ],
-            ApplicationStatus::InfoRequested->value => [ApplicationStatus::Submitted],
+            ApplicationStatus::InfoRequested->value => [ApplicationStatus::Submitted, ApplicationStatus::Withdrawn],
+            ApplicationStatus::Withdrawn->value => [],
             ApplicationStatus::Approved->value => [],
             ApplicationStatus::Rejected->value => [],
         ];
@@ -175,6 +177,7 @@ class WorkflowTest extends TestCase
         $this->assertTrue(ApplicationStatus::InfoRequested->canTransitionTo(ApplicationStatus::Submitted));
         $this->assertTrue(ApplicationStatus::Approved->isFinal());
         $this->assertTrue(ApplicationStatus::Rejected->isFinal());
+        $this->assertTrue(ApplicationStatus::Withdrawn->isFinal());
     }
 
     public function test_a_stale_claim_cannot_steal_an_application_from_another_inspector(): void
