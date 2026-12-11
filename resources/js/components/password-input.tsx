@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 export default function PasswordInput({
     className,
     ref,
+    onKeyDown,
     ...props
 }: Omit<ComponentProps<'input'>, 'type'> & { ref?: Ref<HTMLInputElement> }) {
     const [showPassword, setShowPassword] = useState(false);
@@ -17,6 +18,25 @@ export default function PasswordInput({
                 type={showPassword ? 'text' : 'password'}
                 className={cn('pr-10', className)}
                 ref={ref}
+                onKeyDown={(event) => {
+                    onKeyDown?.(event);
+                    if (
+                        event.key === 'Enter' &&
+                        !event.defaultPrevented &&
+                        event.currentTarget.form
+                    ) {
+                        const submitButton =
+                            event.currentTarget.form.querySelector(
+                                'button[type="submit"]:not([disabled])',
+                            );
+                        if (submitButton instanceof HTMLButtonElement) {
+                            event.preventDefault();
+                            event.currentTarget.form.requestSubmit(
+                                submitButton,
+                            );
+                        }
+                    }
+                }}
                 {...props}
             />
             <button

@@ -20,7 +20,9 @@ export default function AppLayout({
     children: React.ReactNode;
 }) {
     const [hovered, setHovered] = useState(false);
+    const [menuOpen, setMenuOpen] = useState(false);
     const closeTimer = useRef<number | null>(null);
+    const pointerInside = useRef(false);
     const { flash } = usePage().props;
     const flashRef = useRef(flash);
     flashRef.current = flash;
@@ -56,6 +58,7 @@ export default function AppLayout({
     }, []);
 
     const open = () => {
+        pointerInside.current = true;
         if (closeTimer.current) {
             window.clearTimeout(closeTimer.current);
             closeTimer.current = null;
@@ -64,6 +67,10 @@ export default function AppLayout({
     };
     // A short delay stops the sidebar flickering when the pointer grazes its edge.
     const close = () => {
+        pointerInside.current = false;
+        if (menuOpen) {
+            return;
+        }
         if (closeTimer.current) {
             window.clearTimeout(closeTimer.current);
         }
@@ -71,6 +78,15 @@ export default function AppLayout({
             closeTimer.current = null;
             setHovered(false);
         }, 120);
+    };
+
+    const handleMenuOpenChange = (isOpen: boolean) => {
+        setMenuOpen(isOpen);
+        if (isOpen) {
+            open();
+        } else if (!pointerInside.current) {
+            setHovered(false);
+        }
     };
 
     const closeIfFocusLeft = (event: React.FocusEvent<HTMLDivElement>) => {
@@ -95,6 +111,7 @@ export default function AppLayout({
             persist={false}
         >
             <AvcoSidebar
+                onMenuOpenChange={handleMenuOpenChange}
                 onMouseEnter={open}
                 onMouseLeave={close}
                 onFocus={open}

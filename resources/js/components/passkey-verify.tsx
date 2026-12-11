@@ -24,6 +24,7 @@ export default function PasskeyVerify({
     separator,
 }: Props = {}) {
     const { verify, isLoading, error, isSupported } = usePasskeyVerify({
+        autofill: false,
         ...(routes && {
             routes: {
                 options: routes.options.url,

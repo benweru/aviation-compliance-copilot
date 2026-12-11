@@ -20,41 +20,47 @@ export default function Applications({ applications, canCreate }: Props) {
         <>
             <Head title={isInspector ? 'Applications' : 'My applications'} />
             <main className="px-12 pt-10 pb-12">
-                <PageHeader
-                    title={isInspector ? 'Applications' : 'My applications'}
-                    description={
-                        isInspector
-                            ? 'Every application, newest first.'
-                            : 'Track your licence applications. Inspectors review each one.'
+                <div
+                    className={
+                        isInspector ? undefined : 'mx-auto max-w-[720px]'
                     }
-                    action={
-                        canCreate ? (
-                            <Button size="lg" asChild>
-                                <Link href="/applications/create">
-                                    <Plus />
-                                    New application
-                                </Link>
-                            </Button>
-                        ) : undefined
-                    }
-                />
-
-                <div className="mt-8">
-                    <ApplicationTable
-                        rows={applications.data}
-                        showFlags={isInspector}
-                        hrefFor={(row) =>
+                >
+                    <PageHeader
+                        title={isInspector ? 'Applications' : 'My applications'}
+                        description={
                             isInspector
-                                ? `/review/${row.id}`
-                                : `/applications/${row.id}`
+                                ? 'Every application, newest first.'
+                                : 'Track your licence applications. Inspectors review each one.'
+                        }
+                        action={
+                            canCreate ? (
+                                <Button size="lg" asChild>
+                                    <Link href="/applications/create">
+                                        <Plus />
+                                        New application
+                                    </Link>
+                                </Button>
+                            ) : undefined
                         }
                     />
-                    <Pagination
-                        shown={applications.data.length}
-                        total={applications.total}
-                        prev={applications.prev_page_url}
-                        next={applications.next_page_url}
-                    />
+
+                    <div className="mt-8">
+                        <ApplicationTable
+                            rows={applications.data}
+                            showFlags={isInspector}
+                            hrefFor={(row) =>
+                                isInspector
+                                    ? `/review/${row.id}`
+                                    : `/applications/${row.id}`
+                            }
+                        />
+                        <Pagination
+                            shown={applications.data.length}
+                            total={applications.total}
+                            prev={applications.prev_page_url}
+                            next={applications.next_page_url}
+                        />
+                    </div>
                 </div>
             </main>
         </>
