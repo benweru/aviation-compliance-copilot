@@ -9,11 +9,12 @@ use App\Models\Application;
 use App\Models\User;
 use App\Services\Compliance\ComplianceCheck;
 use App\Services\Workflow\ApplicationWorkflow;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Inertia\Testing\AssertableInertia as Assert;
-use RuntimeException;
 use InvalidArgumentException;
+use RuntimeException;
 use Tests\Concerns\CreatesApplications;
 use Tests\TestCase;
 
@@ -337,7 +338,7 @@ class WorkflowTest extends TestCase
         [$application] = $this->requestInformation();
         $other = User::factory()->applicant()->create();
 
-        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        $this->expectException(AuthorizationException::class);
         app(ApplicationWorkflow::class)->resubmit($application->fresh(), $other, 'Not my application at all.');
     }
 

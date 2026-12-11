@@ -5,7 +5,6 @@
  * Covers: 8 clean, 10 single-defect (all 10 rule codes), 6 multi-defect,
  * 5 boundaries, 3 name variants, and 4 prompt-injection cases.
  */
-
 $submittedAt = '2026-06-15 09:00:00';
 
 $makeCase = static function (

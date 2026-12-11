@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\DocumentType;
+use App\Models\Application;
 use App\Models\User;
 use App\Services\Compliance\ComplianceCheck;
 use App\Services\Demo\SyntheticDocumentFactory;
@@ -93,7 +94,7 @@ class MissingDocumentTest extends TestCase
         $this->assertTrue(Storage::disk('local')->exists($missing->path));
         $this->assertTrue(Storage::disk('local')->exists($kept->path));
         $this->assertFalse(Storage::disk('local')->exists($orphan->path));
-        $this->assertSame(1, \App\Models\Application::count());
+        $this->assertSame(1, Application::count());
 
         $before = Storage::disk('local')->get($missing->path);
         $this->artisan('avco:restore-demo-files')->assertSuccessful();
@@ -104,7 +105,7 @@ class MissingDocumentTest extends TestCase
      * @param  array<string, mixed>  $declared
      * @param  array<string, array<string, mixed>>  $overrides
      */
-    private function submitWithRealPng(?User $owner = null, array $declared = [], array $overrides = []): \App\Models\Application
+    private function submitWithRealPng(?User $owner = null, array $declared = [], array $overrides = []): Application
     {
         $owner ??= User::factory()->applicant()->create();
         $declared = array_merge($this->validDeclared(), $declared);
