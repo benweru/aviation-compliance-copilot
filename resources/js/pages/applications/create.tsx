@@ -1,6 +1,8 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { Upload } from 'lucide-react';
+import { Check, Upload, X } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Spinner } from '@/components/ui/spinner';
 import { PageHeader } from '@/components/avco/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -52,7 +54,7 @@ export default function CreateApplication() {
         <>
             <Head title="New application" />
             <main className="px-12 pt-10 pb-12">
-                <div className="max-w-[720px]">
+                <div className="mx-auto max-w-[720px]">
                     <Link
                         href="/applications"
                         className="text-[14px] text-muted-foreground hover:text-foreground"
@@ -296,6 +298,17 @@ export default function CreateApplication() {
                             </div>
                         </section>
 
+                        {form.processing && (
+                            <div
+                                className="flex items-center gap-3 rounded-xl border border-border bg-muted/80 px-4 py-3 text-[14px] leading-5 text-foreground"
+                                role="status"
+                            >
+                                <Spinner className="size-5 shrink-0" />
+                                Uploading documents and running compliance check
+                                — this can take up to a minute…
+                            </div>
+                        )}
+
                         <div className="flex flex-wrap items-center justify-between gap-6">
                             <div>
                                 <p className="text-[14px] text-muted-foreground">
@@ -313,6 +326,9 @@ export default function CreateApplication() {
                                 size="lg"
                                 disabled={form.processing}
                             >
+                                {form.processing && (
+                                    <Spinner className="size-4" />
+                                )}
                                 Submit application
                             </Button>
                         </div>
@@ -386,6 +402,26 @@ function HoursField({
     );
 }
 
+function formatFileSize(bytes: number): string {
+    if (bytes < 1024) {
+        return `${bytes} B`;
+    }
+    if (bytes < 1024 * 1024) {
+        return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function isImageFile(file: File): boolean {
+    const type = file.type.toLowerCase();
+    return (
+        type === 'image/png' ||
+        type === 'image/jpeg' ||
+        type === 'image/jpg' ||
+        /\.(png|jpe?g)$/i.test(file.name)
+    );
+}
+
 function FileDrop({
     name,
     label,
@@ -399,27 +435,120 @@ function FileDrop({
     error?: string;
     onPick: (file: File | null) => void;
 }) {
+    const inputRef = useRef<HTMLInputElement>(null);
+    const inputId = useId();
+
+    const clear = () => {
+        onPick(null);
+        if (inputRef.current) {
+            inputRef.current.value = '';
+        }
+    };
+
     return (
         <div className="grid gap-2">
-            <label className="flex h-16 cursor-pointer items-center gap-3 rounded-xl bg-muted px-4">
-                <Upload className="size-4 shrink-0 text-muted-foreground" />
-                <span className="min-w-0">
-                    <span className="block text-[15px] leading-5">{label}</span>
-                    <span className="block truncate text-[13px] text-muted-foreground">
-                        {file ? file.name : 'Choose a file'}
-                    </span>
-                </span>
-                <input
-                    type="file"
-                    name={name}
-                    accept=".pdf,.png,.jpg,.jpeg"
-                    className="sr-only"
-                    onChange={(event) =>
-                        onPick(event.target.files?.[0] ?? null)
-                    }
+            <p className="text-[15px] leading-5 font-medium">{label}</p>
+            {file ? (
+                <SelectedFileCard
+                    file={file}
+                    onClear={clear}
+                    onReplace={() => {
+                        if (inputRef.current) {
+                            inputRef.current.value = '';
+                            inputRef.current.click();
+                        }
+                    }}
                 />
-            </label>
+            ) : (
+                <label
+                    htmlFor={inputId}
+                    className="flex h-16 cursor-pointer items-center gap-3 rounded-xl bg-muted px-4"
+                >
+                    <Upload className="size-4 shrink-0 text-muted-foreground" />
+                    <span className="text-[13px] text-muted-foreground">
+                        Choose a file
+                    </span>
+                </label>
+            )}
+            <input
+                ref={inputRef}
+                id={inputId}
+                type="file"
+                name={name}
+                accept=".pdf,.png,.jpg,.jpeg"
+                className="sr-only"
+                onChange={(event) => onPick(event.target.files?.[0] ?? null)}
+            />
             {error && <p className="text-[13px] text-destructive">{error}</p>}
+        </div>
+    );
+}
+
+function SelectedFileCard({
+    file,
+    onClear,
+    onReplace,
+}: {
+    file: File;
+    onClear: () => void;
+    onReplace: () => void;
+}) {
+    const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!isImageFile(file)) {
+            setPreviewUrl(null);
+            return;
+        }
+        const url = URL.createObjectURL(file);
+        setPreviewUrl(url);
+        return () => {
+            URL.revokeObjectURL(url);
+        };
+    }, [file]);
+
+    return (
+        <div className="flex items-stretch gap-4 rounded-xl border-2 border-emerald-200 bg-white p-4 shadow-xs">
+            {previewUrl ? (
+                <img
+                    src={previewUrl}
+                    alt=""
+                    className="size-16 shrink-0 rounded-lg border border-border object-cover"
+                />
+            ) : (
+                <div className="flex size-16 shrink-0 items-center justify-center rounded-lg bg-muted">
+                    <Upload className="size-5 text-muted-foreground" />
+                </div>
+            )}
+            <div className="min-w-0 flex-1">
+                <div className="flex items-start gap-2">
+                    <p className="truncate text-[15px] font-medium">
+                        {file.name}
+                    </p>
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[12px] font-medium text-emerald-800">
+                        <Check className="size-3.5" aria-hidden />
+                        Ready
+                    </span>
+                </div>
+                <p className="mt-1 text-[13px] text-muted-foreground">
+                    {formatFileSize(file.size)}
+                </p>
+                <button
+                    type="button"
+                    onClick={onReplace}
+                    className="mt-2 text-[13px] font-medium text-primary hover:underline"
+                >
+                    Replace file
+                </button>
+            </div>
+            <button
+                type="button"
+                onClick={onClear}
+                className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                aria-label="Remove file"
+            >
+                <X className="size-4" />
+            </button>
         </div>
     );
 }

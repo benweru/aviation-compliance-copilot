@@ -52,12 +52,15 @@ const applicantItems: Item[] = [
  * Left navigation. Collapsed to icons by default; expands on hover or focus
  * and floats over the page (the layout passes that state into SidebarProvider).
  */
-export function AvcoSidebar(
-    props: Pick<
-        React.ComponentProps<'div'>,
-        'onMouseEnter' | 'onMouseLeave' | 'onFocus' | 'onBlur'
-    >,
-) {
+export function AvcoSidebar({
+    onMenuOpenChange,
+    ...props
+}: Pick<
+    React.ComponentProps<'div'>,
+    'onMouseEnter' | 'onMouseLeave' | 'onFocus' | 'onBlur'
+> & {
+    onMenuOpenChange?: (open: boolean) => void;
+}) {
     const { auth, ai } = usePage().props;
     const { url } = usePage();
     const { state } = useSidebar();
@@ -149,7 +152,7 @@ export function AvcoSidebar(
                 {user && (
                     <SidebarMenu>
                         <SidebarMenuItem>
-                            <DropdownMenu>
+                            <DropdownMenu onOpenChange={onMenuOpenChange}>
                                 <DropdownMenuTrigger asChild>
                                     <SidebarMenuButton
                                         size="lg"

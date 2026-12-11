@@ -26,6 +26,27 @@ export default function Login({ status, demoLogins }: Props) {
                 {...store.form()}
                 resetOnSuccess={['password']}
                 className="flex flex-col gap-6"
+                onKeyDown={(event) => {
+                    if (event.key !== 'Enter' || event.defaultPrevented) {
+                        return;
+                    }
+                    const target = event.target;
+                    if (
+                        target instanceof HTMLInputElement &&
+                        target.type === 'email'
+                    ) {
+                        const submitButton = event.currentTarget.querySelector(
+                            '[data-test="login-button"]',
+                        );
+                        if (
+                            submitButton instanceof HTMLButtonElement &&
+                            !submitButton.disabled
+                        ) {
+                            event.preventDefault();
+                            event.currentTarget.requestSubmit(submitButton);
+                        }
+                    }
+                }}
             >
                 {({ processing, errors }) => (
                     <>
@@ -38,8 +59,7 @@ export default function Login({ status, demoLogins }: Props) {
                                     name="email"
                                     required
                                     autoFocus
-                                    tabIndex={1}
-                                    autoComplete="email"
+                                    autoComplete="username email"
                                     placeholder="email@example.com"
                                 />
                                 <InputError message={errors.email} />
@@ -53,7 +73,6 @@ export default function Login({ status, demoLogins }: Props) {
                                     id="password"
                                     name="password"
                                     required
-                                    tabIndex={2}
                                     autoComplete="current-password"
                                     placeholder="Password"
                                 />
@@ -61,18 +80,13 @@ export default function Login({ status, demoLogins }: Props) {
                             </div>
 
                             <div className="flex items-center space-x-3">
-                                <Checkbox
-                                    id="remember"
-                                    name="remember"
-                                    tabIndex={3}
-                                />
+                                <Checkbox id="remember" name="remember" />
                                 <Label htmlFor="remember">Remember me</Label>
                             </div>
 
                             <Button
                                 type="submit"
                                 className="mt-4 w-full"
-                                tabIndex={4}
                                 disabled={processing}
                                 data-test="login-button"
                             >
