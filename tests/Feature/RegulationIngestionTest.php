@@ -6,6 +6,9 @@ use App\Models\Clause;
 use App\Services\LlmGateway;
 use App\Services\Regulations\ClauseSearch;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Sleep;
+use Laravel\Ai\Exceptions\RateLimitedException;
+use Pgvector\Laravel\Vector;
 use Tests\TestCase;
 
 class RegulationIngestionTest extends TestCase
@@ -69,7 +72,7 @@ class RegulationIngestionTest extends TestCase
     public function test_search_keeps_keyword_hits_when_embed_throws(): void
     {
         $clause = Clause::where('clause_ref', 'Reg 41(e)')->firstOrFail();
-        $clause->update(['embedding' => new \Pgvector\Laravel\Vector(array_fill(0, 768, 0.01))]);
+        $clause->update(['embedding' => new Vector(array_fill(0, 768, 0.01))]);
 
         $this->app->instance(LlmGateway::class, new ThrowingEmbedGatewayDouble);
 
@@ -77,6 +80,44 @@ class RegulationIngestionTest extends TestCase
 
         $this->assertNotEmpty($results);
         $this->assertTrue($results->contains(fn (Clause $c) => $c->clause_ref === 'Reg 41(e)'));
+    }
+
+    public function test_embed_only_embeds_only_clauses_missing_embeddings(): void
+    {
+        Sleep::fake();
+
+        $alreadyEmbedded = Clause::where('clause_ref', 'Reg 41(e)')->firstOrFail();
+        $alreadyEmbedded->update([
+            'embedding' => new Vector(array_fill(0, 768, 0.42)),
+        ]);
+        $expectedEmbeddedCount = Clause::count() - 1;
+
+        $gateway = new RecordingEmbedGatewayDouble;
+        $this->app->instance(LlmGateway::class, $gateway);
+
+        $this->artisan('avco:ingest-regulations', ['--embed-only' => true])->assertSuccessful();
+
+        $this->assertSame($expectedEmbeddedCount, count($gateway->receivedTexts));
+        $this->assertFalse(
+            collect($gateway->receivedTexts)->contains(
+                fn (string $text) => str_starts_with($text, $alreadyEmbedded->clause_ref.' '),
+            ),
+        );
+
+        $this->assertSame(Clause::count(), Clause::whereNotNull('embedding')->count());
+        $alreadyEmbedded->refresh();
+        $this->assertSame(0.42, $alreadyEmbedded->embedding->toArray()[0]);
+    }
+
+    public function test_embed_only_exits_successfully_when_embeddings_are_rate_limited(): void
+    {
+        Sleep::fake();
+
+        $this->app->instance(LlmGateway::class, new RateLimitedEmbedGatewayDouble);
+
+        $this->artisan('avco:ingest-regulations', ['--embed-only' => true])->assertSuccessful();
+
+        $this->assertSame(Clause::count(), Clause::whereNull('embedding')->count());
     }
 }
 
@@ -90,5 +131,41 @@ class ThrowingEmbedGatewayDouble extends LlmGateway
     public function embed(array $texts): ?array
     {
         throw new \RuntimeException('Embeddings unavailable.');
+    }
+}
+
+class RecordingEmbedGatewayDouble extends LlmGateway
+{
+    /** @var list<string> */
+    public array $receivedTexts = [];
+
+    public function isOnline(): bool
+    {
+        return true;
+    }
+
+    public function embed(array $texts): ?array
+    {
+        array_push($this->receivedTexts, ...$texts);
+
+        return array_map(
+            fn (string $text) => array_fill(0, 768, 0.01),
+            $texts,
+        );
+    }
+}
+
+class RateLimitedEmbedGatewayDouble extends LlmGateway
+{
+    public function isOnline(): bool
+    {
+        return true;
+    }
+
+    public function embed(array $texts): ?array
+    {
+        $this->lastEmbedFailure = RateLimitedException::forProvider('gemini', 429);
+
+        return null;
     }
 }

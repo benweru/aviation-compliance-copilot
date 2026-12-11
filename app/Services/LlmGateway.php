@@ -18,6 +18,8 @@ use function Laravel\Ai\agent;
  */
 class LlmGateway
 {
+    public ?Throwable $lastEmbedFailure = null;
+
     public function provider(): string
     {
         return config('avco.llm.provider');
@@ -35,6 +37,11 @@ class LlmGateway
     public function modeLabel(): string
     {
         return $this->isOnline() ? 'AI live ('.ucfirst($this->provider()).')' : 'AI offline, rule checks only';
+    }
+
+    public function lastEmbedFailure(): ?Throwable
+    {
+        return $this->lastEmbedFailure;
     }
 
     /**
@@ -60,8 +67,11 @@ class LlmGateway
                 array_push($vectors, ...$response->embeddings);
             }
 
+            $this->lastEmbedFailure = null;
+
             return $vectors;
         } catch (Throwable $e) {
+            $this->lastEmbedFailure = $e;
             Log::warning('AvCo embeddings failed', ['error' => $e->getMessage()]);
 
             return null;

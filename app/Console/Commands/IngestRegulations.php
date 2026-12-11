@@ -8,14 +8,34 @@ use App\Services\Regulations\RegulationParser;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Sleep;
+use Laravel\Ai\Exceptions\RateLimitedException;
 use Pgvector\Laravel\Vector;
+use Throwable;
 
-#[Signature('avco:ingest-regulations {--fresh : Delete existing clauses first} {--no-embed : Skip embeddings (full-text search only)}')]
+#[Signature('avco:ingest-regulations {--fresh : Delete existing clauses first} {--no-embed : Skip embeddings (full-text search only)} {--embed-only : Skip PDF parsing; embed only clauses missing embeddings}')]
 #[Description('Parse the KCAA Personnel Licensing Regulations PDF into citable clauses')]
 class IngestRegulations extends Command
 {
+    private const int EMBED_BATCH_SIZE = 20;
+
+    private const int EMBED_MAX_ATTEMPTS = 8;
+
     public function handle(RegulationParser $parser, LlmGateway $gateway): int
     {
+        if ($this->option('embed-only')) {
+            if ($this->option('no-embed') || ! $gateway->isOnline()) {
+                $this->warn('Embeddings skipped: AI offline, full-text search only.');
+
+                return self::SUCCESS;
+            }
+
+            $this->embedMissing($gateway);
+
+            return self::SUCCESS;
+        }
+
         $source = config('avco.regulations.source');
 
         if ($this->option('fresh')) {
@@ -47,27 +67,55 @@ class IngestRegulations extends Command
 
     private function embedMissing(LlmGateway $gateway): void
     {
-        $missing = Clause::whereNull('embedding')->get();
-        if ($missing->isEmpty()) {
+        $total = Clause::count();
+        $missingCount = Clause::whereNull('embedding')->count();
+
+        if ($missingCount === 0) {
             $this->info('All clauses already have embeddings.');
+            $this->info("Embeddings stored: {$total}/{$total} clauses embedded.");
 
             return;
         }
 
-        $bar = $this->output->createProgressBar($missing->count());
-        foreach ($missing->chunk(50) as $chunk) {
-            $texts = $chunk->map(fn (Clause $c) => "{$c->clause_ref} {$c->heading}\n{$c->text}")->values()->all();
-            $vectors = $gateway->embed($texts);
+        $this->info("Embedding {$missingCount} clauses missing embeddings.");
 
-            // Free API tiers rate-limit per minute, so wait and retry a few times.
-            for ($attempt = 1; $vectors === null && $attempt <= 6; $attempt++) {
-                sleep(20);
+        while (true) {
+            $chunk = Clause::query()
+                ->whereNull('embedding')
+                ->orderBy('id')
+                ->limit(self::EMBED_BATCH_SIZE)
+                ->get();
+
+            if ($chunk->isEmpty()) {
+                break;
+            }
+
+            $texts = $chunk
+                ->map(fn (Clause $c) => "{$c->clause_ref} {$c->heading}\n{$c->text}")
+                ->values()
+                ->all();
+
+            $vectors = null;
+            for ($attempt = 1; $attempt <= self::EMBED_MAX_ATTEMPTS; $attempt++) {
                 $vectors = $gateway->embed($texts);
+                if ($vectors !== null) {
+                    break;
+                }
+
+                if ($attempt < self::EMBED_MAX_ATTEMPTS) {
+                    Sleep::sleep($this->embedRetryDelaySeconds($gateway, $attempt));
+                }
             }
 
             if ($vectors === null) {
-                $this->newLine();
-                $this->warn('Embedding call failed; remaining clauses stay full-text only.');
+                $stillMissing = Clause::whereNull('embedding')->count();
+                $this->warn("Embeddings paused: {$stillMissing} clauses still without embeddings.");
+
+                return;
+            }
+
+            if (count($vectors) !== $chunk->count()) {
+                $this->warn('Embeddings paused: '.Clause::whereNull('embedding')->count().' clauses still without embeddings.');
 
                 return;
             }
@@ -75,10 +123,56 @@ class IngestRegulations extends Command
             foreach ($chunk->values() as $i => $clause) {
                 $clause->update(['embedding' => new Vector($vectors[$i])]);
             }
-            $bar->advance($chunk->count());
+
+            if (Clause::whereNull('embedding')->exists()) {
+                Sleep::sleep(2);
+            }
         }
-        $bar->finish();
-        $this->newLine();
-        $this->info('Embeddings stored.');
+
+        $embedded = Clause::whereNotNull('embedding')->count();
+        $this->info("Embeddings stored: {$embedded}/{$total} clauses embedded.");
+    }
+
+    private function embedRetryDelaySeconds(LlmGateway $gateway, int $failedAttempt): int
+    {
+        $exponent = min($failedAttempt - 1, 4);
+        $backoff = min(120, 10 * (2 ** $exponent));
+
+        $providerDelay = $this->providerRetryDelaySeconds($gateway->lastEmbedFailure());
+
+        return max($backoff, $providerDelay ?? 0);
+    }
+
+    private function providerRetryDelaySeconds(?Throwable $exception): ?int
+    {
+        if ($exception instanceof RateLimitedException) {
+            $exception = $exception->getPrevious() ?? $exception;
+        }
+
+        if (! $exception instanceof RequestException || $exception->response === null) {
+            return null;
+        }
+
+        $retryAfter = $exception->response->header('Retry-After');
+        if ($retryAfter !== null && $retryAfter !== '' && ctype_digit((string) $retryAfter)) {
+            return (int) $retryAfter;
+        }
+
+        $details = $exception->response->json('error.details');
+        if (! is_array($details)) {
+            return null;
+        }
+
+        foreach ($details as $detail) {
+            if (! is_array($detail) || ! isset($detail['retryDelay']) || ! is_string($detail['retryDelay'])) {
+                continue;
+            }
+
+            if (preg_match('/^(\d+)s$/', $detail['retryDelay'], $matches) === 1) {
+                return (int) $matches[1];
+            }
+        }
+
+        return null;
     }
 }

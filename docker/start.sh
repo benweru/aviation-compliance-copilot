@@ -31,8 +31,8 @@ if [ -z "$clause_count" ]; then
     exit 1
 fi
 if [ "$clause_count" = "0" ]; then
-    echo "Clauses table is empty. Ingesting regulations."
-    php artisan avco:ingest-regulations
+    echo "Clauses table is empty. Ingesting regulations (text only)."
+    php artisan avco:ingest-regulations --no-embed
 else
     echo "Regulations already loaded (${clause_count} clauses)."
 fi
@@ -56,6 +56,11 @@ if [ "${AVCO_SEED_DEMO:-false}" = "true" ]; then
 
     # Render wipes the disk on restart; DB rows remain. Redraw missing PNGs.
     php artisan avco:restore-demo-files
+fi
+
+if [ -n "${GEMINI_API_KEY:-}" ] && [ "${AVCO_AI_OFFLINE:-false}" != "true" ]; then
+    echo "Starting background regulation embeddings."
+    ( XDG_CONFIG_HOME=/tmp php artisan avco:ingest-regulations --embed-only || true ) &
 fi
 
 echo "Starting FrankenPHP on port ${PORT:-10000}."
