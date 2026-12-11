@@ -14,13 +14,15 @@ use Laravel\Ai\Exceptions\RateLimitedException;
 use Pgvector\Laravel\Vector;
 use Throwable;
 
-#[Signature('avco:ingest-regulations {--fresh : Delete existing clauses first} {--no-embed : Skip embeddings (full-text search only)} {--embed-only : Skip PDF parsing; embed only clauses missing embeddings}')]
+#[Signature('avco:ingest-regulations {--fresh : Delete existing clauses first} {--no-embed : Skip embeddings (full-text search only)} {--embed-only : Skip PDF parsing; embed only clauses missing embeddings} {--max-pauses=12 : Give up after this many quota pauses in a row (each waits up to 5 minutes)}')]
 #[Description('Parse the KCAA Personnel Licensing Regulations PDF into citable clauses')]
 class IngestRegulations extends Command
 {
     private const int EMBED_BATCH_SIZE = 20;
 
     private const int EMBED_MAX_ATTEMPTS = 8;
+
+    private const int EMBED_PAUSE_SECONDS = 300;
 
     public function handle(RegulationParser $parser, LlmGateway $gateway): int
     {
@@ -79,6 +81,9 @@ class IngestRegulations extends Command
 
         $this->info("Embedding {$missingCount} clauses missing embeddings.");
 
+        $maxPauses = max(0, (int) $this->option('max-pauses'));
+        $pauses = 0;
+
         while (true) {
             $chunk = Clause::query()
                 ->whereNull('embedding')
@@ -103,16 +108,29 @@ class IngestRegulations extends Command
                 }
 
                 if ($attempt < self::EMBED_MAX_ATTEMPTS) {
-                    Sleep::sleep($this->embedRetryDelaySeconds($gateway, $attempt));
+                    $delay = $this->embedRetryDelaySeconds($gateway, $attempt);
+                    $this->warn("Embedding batch failed (attempt {$attempt}/".self::EMBED_MAX_ATTEMPTS."), retrying in {$delay}s.");
+                    Sleep::sleep($delay);
                 }
             }
 
             if ($vectors === null) {
                 $stillMissing = Clause::whereNull('embedding')->count();
-                $this->warn("Embeddings paused: {$stillMissing} clauses still without embeddings.");
 
-                return;
+                if (++$pauses > $maxPauses) {
+                    $this->warn("Embeddings paused: {$stillMissing} clauses still without embeddings. Giving up after {$maxPauses} pauses; the next boot resumes.");
+
+                    return;
+                }
+
+                // Keep trying so embeddings fill in once the provider quota resets.
+                $this->warn("Embeddings paused: {$stillMissing} clauses still without embeddings. Pause {$pauses}/{$maxPauses}, retrying in ".self::EMBED_PAUSE_SECONDS.'s.');
+                Sleep::sleep(self::EMBED_PAUSE_SECONDS);
+
+                continue;
             }
+
+            $pauses = 0;
 
             if (count($vectors) !== $chunk->count()) {
                 $this->warn('Embeddings paused: '.Clause::whereNull('embedding')->count().' clauses still without embeddings.');
@@ -140,7 +158,8 @@ class IngestRegulations extends Command
 
         $providerDelay = $this->providerRetryDelaySeconds($gateway->lastEmbedFailure());
 
-        return max($backoff, $providerDelay ?? 0);
+        // Cap the wait: a daily-quota retryDelay can be hours, and the loop retries anyway.
+        return min(self::EMBED_PAUSE_SECONDS, max($backoff, $providerDelay ?? 0));
     }
 
     private function providerRetryDelaySeconds(?Throwable $exception): ?int
