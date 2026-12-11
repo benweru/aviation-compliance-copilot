@@ -8,6 +8,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -82,5 +83,10 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             ->map(fn (string $part) => mb_strtoupper(mb_substr($part, 0, 1)))
             ->take(2)
             ->implode('');
+    }
+
+    public function oauthAccounts(): HasMany
+    {
+        return $this->hasMany(OauthAccount::class);
     }
 }

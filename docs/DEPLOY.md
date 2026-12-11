@@ -132,3 +132,25 @@ There is no Laravel Cloud config in this repo. Laravel Cloud can host this same 
 The operator would set the same secrets (`APP_KEY`, `APP_URL`, a database URL with SSL, and `GEMINI_API_KEY`) and run the same Artisan steps (`php artisan migrate`, `php artisan avco:ingest-regulations`, `php artisan db:seed`).
 
 The path this repo documents and boots is Render plus Neon.
+
+## Google & GitHub sign-in
+
+OAuth is optional. Leave the client IDs and secrets empty to hide the buttons on the login page.
+
+Create OAuth apps and set these Render secrets (`sync: false` in `render.yaml`):
+
+| Variable               | Where to get it                                                              |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| `GOOGLE_CLIENT_ID`     | Google Cloud Console → APIs & Services → Credentials → OAuth client ID (Web) |
+| `GOOGLE_CLIENT_SECRET` | Same OAuth client                                                            |
+| `GITHUB_CLIENT_ID`     | GitHub → Settings → Developer settings → OAuth Apps                          |
+| `GITHUB_CLIENT_SECRET` | Same OAuth app                                                               |
+
+**Authorized redirect / callback URLs** (must match exactly):
+
+- Production: `https://avco.onrender.com/auth/google/callback` and `https://avco.onrender.com/auth/github/callback`
+- Local: `http://localhost:8000/auth/google/callback` and `http://localhost:8000/auth/github/callback`
+
+Relative paths `/auth/google/callback` and `/auth/github/callback` are the defaults in `config/services.php`; Socialite resolves them against `APP_URL`.
+
+**Scopes:** Google — `openid`, `email`, `profile`. GitHub — `user:email` (plus default read-only user scope).

@@ -47,6 +47,14 @@ services:
           # Leave blank for rule checks only. A key turns on embeddings and AI findings.
           - key: GEMINI_API_KEY
             sync: false
+          - key: GOOGLE_CLIENT_ID
+            sync: false
+          - key: GOOGLE_CLIENT_SECRET
+            sync: false
+          - key: GITHUB_CLIENT_ID
+            sync: false
+          - key: GITHUB_CLIENT_SECRET
+            sync: false
           - key: AVCO_LLM_PROVIDER
             value: gemini
           - key: AVCO_TEXT_MODEL

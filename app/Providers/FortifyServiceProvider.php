@@ -52,6 +52,10 @@ class FortifyServiceProvider extends ServiceProvider
             'canResetPassword' => Features::enabled(Features::resetPasswords()),
             'status' => $request->session()->get('status'),
             'demoLogins' => config('avco.show_demo_logins'),
+            'oauthProviders' => [
+                'google' => filled(config('services.google.client_id')) && filled(config('services.google.client_secret')),
+                'github' => filled(config('services.github.client_id')) && filled(config('services.github.client_secret')),
+            ],
         ]));
 
         Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/reset-password', [
