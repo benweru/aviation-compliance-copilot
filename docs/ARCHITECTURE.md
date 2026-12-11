@@ -66,7 +66,8 @@ Regulation browse supports `part` filters and regulation-number jump (`regulatio
 | Abuse         | Route throttling (e.g. submit/withdraw `10,1`, claim `30,1`)                                  |
 | Documents     | Stored under random paths; streamed with MIME inspection                                      |
 | Data boundary | Synthetic demo data only; no production PII                                                   |
-| Auth extras   | Fortify email verification, 2FA, passkeys; OAuth not implemented                              |
+| Auth extras   | Fortify email verification, 2FA, passkeys; Google/GitHub OAuth (optional env credentials)     |
+| OAuth linking | Verified provider email may attach to an existing local user; new emails become applicants    |
 
 `SecurityHeaders` middleware sets baseline browser protections on every web response. `LlmGateway` exposes an offline mode (`config('avco.llm.offline')` / `AVCO_AI_OFFLINE`) so CI and demos run without live Gemini credentials while still exercising rule-only checks.
 

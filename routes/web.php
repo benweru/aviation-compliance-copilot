@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\AuditController;
+use App\Http\Controllers\Auth\OAuthController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\EvaluationController;
 use App\Http\Controllers\HomeController;
@@ -10,6 +11,15 @@ use App\Http\Controllers\RegulationController;
 use App\Http\Controllers\ReviewController;
 use App\Models\Application;
 use Illuminate\Support\Facades\Route;
+
+Route::middleware(['guest', 'throttle:20,1'])->group(function () {
+    Route::get('auth/{provider}/redirect', [OAuthController::class, 'redirect'])
+        ->name('oauth.redirect')
+        ->whereIn('provider', ['google', 'github']);
+    Route::get('auth/{provider}/callback', [OAuthController::class, 'callback'])
+        ->name('oauth.callback')
+        ->whereIn('provider', ['google', 'github']);
+});
 
 /*
 | Every route below needs a signed-in user ("auth" middleware). Each controller
