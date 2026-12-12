@@ -67,7 +67,7 @@ export default function Queue({
     return (
         <>
             <Head title="Review queue" />
-            <main className="avco-enter px-12 pt-10 pb-12">
+            <main className="avco-enter mx-auto w-full max-w-[1440px] px-12 pt-10 pb-12">
                 <PageHeader
                     title="Review queue"
                     description={`${waiting} applications are waiting. AI pre-checks each one; inspectors decide.`}
@@ -114,7 +114,7 @@ export default function Queue({
                     }
                 />
 
-                <div className="mt-8 flex h-12 items-center justify-between">
+                <div className="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
                     <TextTabs
                         active={filters.status ?? 'all'}
                         tabs={STATUS_TABS.map(([key, label]) => ({
@@ -124,7 +124,7 @@ export default function Queue({
                             href: tabHref(key),
                         }))}
                     />
-                    <label className="avco-field-ring flex h-10 w-[300px] items-center gap-2 rounded-lg border border-transparent bg-muted px-3 text-[14px] text-muted-foreground focus-within:border-input focus-within:shadow-[0_0_0_3px_rgba(227,116,99,.25)]">
+                    <label className="avco-field-ring flex h-10 w-[300px] shrink-0 items-center gap-2 rounded-lg border border-transparent bg-muted px-3 text-[14px] text-muted-foreground focus-within:border-input focus-within:shadow-[0_0_0_3px_rgba(227,116,99,.25)]">
                         <Search className="size-4" />
                         <input
                             value={search}

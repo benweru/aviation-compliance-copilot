@@ -65,6 +65,7 @@ class ApplicationPresenter
                 'filename' => $document->downloadName(),
             ]),
             'sha256' => $document->sha256,
+            'available' => $document->isAvailable(),
         ];
     }
 

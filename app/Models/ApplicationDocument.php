@@ -56,6 +56,16 @@ class ApplicationDocument extends Model
         return null;
     }
 
+    /** True when the bytes can still be served: a DB blob exists or the file is on disk. */
+    public function isAvailable(): bool
+    {
+        $hasBlob = $this->relationLoaded('blob')
+            ? $this->blob !== null
+            : $this->blob()->exists();
+
+        return $hasBlob || Storage::disk('local')->exists($this->path);
+    }
+
     public function storeBlob(string $bytes): void
     {
         $this->blob()->updateOrCreate(

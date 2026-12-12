@@ -95,6 +95,55 @@ class ApplicationSubmissionTest extends TestCase
     }
 
     /** @param  array<string, mixed>  $overrides */
+    public function test_uploaded_documents_survive_a_wiped_disk_and_serve_exact_bytes(): void
+    {
+        $applicant = User::factory()->applicant()->create();
+        $medical = UploadedFile::fake()->image('medical.png', 40, 30);
+        $expected = (string) file_get_contents($medical->getRealPath());
+
+        $this->actingAs($applicant)
+            ->post(route('applications.store'), $this->payload(['medical_certificate' => $medical]))
+            ->assertRedirect();
+
+        $application = Application::query()->sole();
+        $this->assertCount(2, $application->documents);
+
+        // Render's container disk is ephemeral: simulate a restart.
+        foreach ($application->documents as $document) {
+            $this->assertNotNull($document->blob, 'every upload must be copied into the DB blob table');
+            Storage::disk('local')->delete($document->path);
+        }
+
+        $document = $application->documents->firstWhere('original_name', 'medical.png');
+        $this->assertTrue($document->fresh()->isAvailable());
+
+        $response = $this->actingAs($applicant)
+            ->get(route('documents.show', ['document' => $document, 'filename' => $document->downloadName()]))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png');
+        $this->assertSame($expected, $response->getContent());
+
+        $this->actingAs($applicant)
+            ->get(route('applications.show', $application))
+            ->assertInertia(fn ($page) => $page->where('documents.0.available', true)->where('documents.1.available', true));
+    }
+
+    public function test_a_document_with_no_blob_and_no_file_is_reported_unavailable(): void
+    {
+        $applicant = User::factory()->applicant()->create();
+        $this->actingAs($applicant)->post(route('applications.store'), $this->payload())->assertRedirect();
+
+        $application = Application::query()->sole();
+        $document = $application->documents->first();
+        $document->blob()->delete();
+        Storage::disk('local')->delete($document->path);
+
+        $this->assertFalse($document->fresh()->isAvailable());
+        $this->actingAs($applicant)
+            ->get(route('documents.show', ['document' => $document, 'filename' => $document->downloadName()]))
+            ->assertNotFound();
+    }
+
     private function payload(array $overrides = []): array
     {
         return array_merge([

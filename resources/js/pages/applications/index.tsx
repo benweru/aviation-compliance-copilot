@@ -20,7 +20,7 @@ export default function Applications({ applications, canCreate }: Props) {
         <>
             <Head title={isInspector ? 'Applications' : 'My applications'} />
             <main className="px-12 pt-10 pb-12">
-                <div className={isInspector ? undefined : 'mx-auto max-w-5xl'}>
+                <div className={isInspector ? undefined : 'mx-auto max-w-6xl'}>
                     <PageHeader
                         title={isInspector ? 'Applications' : 'My applications'}
                         description={

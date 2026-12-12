@@ -222,15 +222,23 @@ export default function ApplicationShow({
                             <ul className="mt-4 space-y-3">
                                 {documents.map((document) => (
                                     <li key={document.id}>
-                                        <a
-                                            href={document.url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-3 text-[15px] hover:text-primary"
-                                        >
-                                            <FileText className="size-4 text-muted-foreground" />
-                                            {document.label}
-                                        </a>
+                                        {document.available ? (
+                                            <a
+                                                href={document.url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-3 text-[15px] hover:text-primary"
+                                            >
+                                                <FileText className="size-4 text-muted-foreground" />
+                                                {document.label}
+                                            </a>
+                                        ) : (
+                                            <span className="inline-flex items-center gap-3 text-[15px] text-muted-foreground">
+                                                <FileText className="size-4" />
+                                                {document.label}: file lost,
+                                                please submit it again
+                                            </span>
+                                        )}
                                     </li>
                                 ))}
                             </ul>

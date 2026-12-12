@@ -54,7 +54,7 @@ export function TextTabs({
 
     return (
         <div
-            className="flex h-12 gap-8 text-[15px]"
+            className="flex h-12 gap-6 text-[15px] whitespace-nowrap xl:gap-8"
             role={links ? undefined : 'tablist'}
         >
             {tabs.map((tab, index) => {

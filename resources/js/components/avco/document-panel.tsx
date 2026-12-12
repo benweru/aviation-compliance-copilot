@@ -119,22 +119,23 @@ export function DocumentPanel({ documents }: { documents: DocumentItem[] }) {
                     </div>
                     <div className="flex flex-1 items-start justify-center overflow-auto px-4 pb-6">
                         {current &&
-                            (current.is_image ? (
-                                imageMissing ? (
-                                    <p className="pt-16 text-[14px] text-muted-foreground">
-                                        This file is not on the server
-                                    </p>
-                                ) : (
-                                    <img
-                                        src={current.url}
-                                        alt={current.label}
-                                        style={{
-                                            width: `${(zoom / 100) * 380}px`,
-                                        }}
-                                        className="max-w-none rounded-sm shadow-[0_4px_16px_rgba(33,41,52,0.12)]"
-                                        onError={() => setImageMissing(true)}
-                                    />
-                                )
+                            (!current.available ||
+                            (current.is_image && imageMissing) ? (
+                                <p className="max-w-[320px] pt-16 text-center text-[14px] text-muted-foreground">
+                                    This file is no longer on the server. It was
+                                    uploaded before durable storage was enabled,
+                                    so the applicant needs to submit it again.
+                                </p>
+                            ) : current.is_image ? (
+                                <img
+                                    src={current.url}
+                                    alt={current.label}
+                                    style={{
+                                        width: `${(zoom / 100) * 380}px`,
+                                    }}
+                                    className="max-w-none rounded-sm shadow-[0_4px_16px_rgba(33,41,52,0.12)]"
+                                    onError={() => setImageMissing(true)}
+                                />
                             ) : (
                                 <iframe
                                     src={current.url}
