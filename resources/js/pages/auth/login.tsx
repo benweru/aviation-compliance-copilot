@@ -6,7 +6,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/login';
 import PasskeyVerify from '@/components/passkey-verify';
 
@@ -66,7 +65,7 @@ export default function Login({ status, demoLogins, oauthProviders }: Props) {
             <Form
                 {...store.form()}
                 resetOnSuccess={['password']}
-                className="flex flex-col gap-6"
+                className="avco-enter flex flex-col gap-6"
                 onKeyDown={(event) => {
                     if (event.key !== 'Enter' || event.defaultPrevented) {
                         return;
@@ -102,6 +101,7 @@ export default function Login({ status, demoLogins, oauthProviders }: Props) {
                                     autoFocus
                                     autoComplete="username email"
                                     placeholder="email@example.com"
+                                    className="avco-field-ring"
                                 />
                                 <InputError message={errors.email} />
                             </div>
@@ -116,6 +116,7 @@ export default function Login({ status, demoLogins, oauthProviders }: Props) {
                                     required
                                     autoComplete="current-password"
                                     placeholder="Password"
+                                    className="avco-field-ring"
                                 />
                                 <InputError message={errors.password} />
                             </div>
@@ -127,12 +128,33 @@ export default function Login({ status, demoLogins, oauthProviders }: Props) {
 
                             <Button
                                 type="submit"
-                                className="mt-4 w-full"
+                                className="avco-btn avco-btn-primary mt-4 w-full"
                                 disabled={processing}
                                 data-test="login-button"
                             >
-                                {processing && <Spinner />}
-                                Log in
+                                <span className="avco-loading-btn__stack w-full">
+                                    <span
+                                        className={
+                                            processing
+                                                ? 'avco-loading-btn__idle avco-loading-btn__idle--hidden'
+                                                : 'avco-loading-btn__idle'
+                                        }
+                                        aria-hidden={processing}
+                                    >
+                                        Log in
+                                    </span>
+                                    <span
+                                        className={
+                                            processing
+                                                ? 'avco-loading-btn__busy'
+                                                : 'avco-loading-btn__busy avco-loading-btn__busy--hidden'
+                                        }
+                                        aria-hidden={!processing}
+                                    >
+                                        <span className="avco-spinner-ring" />
+                                        Log in
+                                    </span>
+                                </span>
                             </Button>
                         </div>
                     </>
@@ -156,7 +178,7 @@ export default function Login({ status, demoLogins, oauthProviders }: Props) {
                         {oauthProviders?.google && (
                             <Button
                                 variant="outline"
-                                className="w-full"
+                                className="avco-btn w-full"
                                 asChild
                             >
                                 <a
@@ -171,7 +193,7 @@ export default function Login({ status, demoLogins, oauthProviders }: Props) {
                         {oauthProviders?.github && (
                             <Button
                                 variant="outline"
-                                className="w-full"
+                                className="avco-btn w-full"
                                 asChild
                             >
                                 <a

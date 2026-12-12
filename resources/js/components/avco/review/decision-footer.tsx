@@ -115,18 +115,42 @@ export function DecisionFooter({
                         type="button"
                         disabled={form.processing}
                         onClick={() => submit('info_requested')}
-                        className="shrink-0 text-[14px] leading-5 text-muted-foreground hover:text-foreground disabled:opacity-50"
+                        className="avco-btn shrink-0 rounded-sm text-[14px] leading-5 text-muted-foreground hover:text-foreground disabled:opacity-50"
                     >
                         Request more information
                     </button>
                     <Button
                         type="submit"
                         disabled={form.processing}
-                        className="shrink-0"
+                        className="avco-btn avco-btn-primary shrink-0"
                     >
-                        {form.data.decision === 'rejected'
-                            ? 'Record rejection'
-                            : 'Record approval'}
+                        <span className="avco-loading-btn__stack">
+                            <span
+                                className={
+                                    form.processing
+                                        ? 'avco-loading-btn__idle avco-loading-btn__idle--hidden'
+                                        : 'avco-loading-btn__idle'
+                                }
+                                aria-hidden={form.processing}
+                            >
+                                {form.data.decision === 'rejected'
+                                    ? 'Record rejection'
+                                    : 'Record approval'}
+                            </span>
+                            <span
+                                className={
+                                    form.processing
+                                        ? 'avco-loading-btn__busy'
+                                        : 'avco-loading-btn__busy avco-loading-btn__busy--hidden'
+                                }
+                                aria-hidden={!form.processing}
+                            >
+                                <span className="avco-spinner-ring" />
+                                {form.data.decision === 'rejected'
+                                    ? 'Record rejection'
+                                    : 'Record approval'}
+                            </span>
+                        </span>
                     </Button>
                 </form>
             ) : can.claim ? (
@@ -137,6 +161,7 @@ export function DecisionFooter({
                     <Button
                         type="button"
                         disabled={claiming}
+                        className="avco-btn avco-btn-primary"
                         onClick={() =>
                             router.post(
                                 `/review/${application.id}/claim`,
@@ -149,7 +174,29 @@ export function DecisionFooter({
                             )
                         }
                     >
-                        Claim application
+                        <span className="avco-loading-btn__stack">
+                            <span
+                                className={
+                                    claiming
+                                        ? 'avco-loading-btn__idle avco-loading-btn__idle--hidden'
+                                        : 'avco-loading-btn__idle'
+                                }
+                                aria-hidden={claiming}
+                            >
+                                Claim application
+                            </span>
+                            <span
+                                className={
+                                    claiming
+                                        ? 'avco-loading-btn__busy'
+                                        : 'avco-loading-btn__busy avco-loading-btn__busy--hidden'
+                                }
+                                aria-hidden={!claiming}
+                            >
+                                <span className="avco-spinner-ring" />
+                                Claim application
+                            </span>
+                        </span>
                     </Button>
                 </>
             ) : application.closed ? (
