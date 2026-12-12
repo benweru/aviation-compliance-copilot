@@ -79,10 +79,11 @@ class ReviewPresenter
                 default => ['mismatch', 'Does not match the form'],
             },
             $kind === 'date' && $declared !== null => $parsed !== null && $declaredOn !== null && $parsed->isSameDay($declaredOn) ? ['match', null] : ['mismatch', 'Does not match the form'],
+            $kind === 'class' && $declared !== null && (int) $declared !== (int) $value => ['mismatch', 'Does not match the form'],
             $kind === 'class' => (int) $value <= 2 ? ['match', null] : ['mismatch', 'PPL needs Class 2'],
             $kind === 'expiry' => $parsed !== null && $submitted !== null && $parsed->gte($submitted->copy()->startOfDay()) ? ['match', null] : ['mismatch', 'Expired before application'],
             $kind === 'hours' && $declared !== null => abs((float) $value - (float) $declared) <= 0.5 ? ['match', null] : ['mismatch', 'Does not match logbook'],
-            default => [$declared === null || (string) $value === (string) $declared ? 'match' : 'mismatch', null],
+            default => $declared === null || (string) $value === (string) $declared ? ['match', null] : ['mismatch', 'Does not match the form'],
         };
 
         if ($status === 'match' && $confidence !== null && $confidence < self::LOW_CONFIDENCE) {

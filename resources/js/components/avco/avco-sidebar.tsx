@@ -9,6 +9,8 @@ import {
     Plus,
     Settings,
     ShieldCheck,
+    UserCog,
+    X,
     type LucideIcon,
 } from 'lucide-react';
 import { Wordmark } from '@/components/avco/wordmark';
@@ -63,9 +65,22 @@ export function AvcoSidebar({
 }) {
     const { auth, ai } = usePage().props;
     const { url } = usePage();
-    const { state } = useSidebar();
     const user = auth.user;
-    const items = user?.is_inspector ? inspectorItems : applicantItems;
+    const { state, isMobile, setOpenMobile } = useSidebar();
+    const items = user?.is_inspector
+        ? [
+              ...inspectorItems,
+              ...(user.is_admin
+                  ? [
+                        {
+                            title: 'Inspectors',
+                            href: '/admin/inspectors',
+                            icon: UserCog,
+                        },
+                    ]
+                  : []),
+          ]
+        : applicantItems;
     const expanded = state === 'expanded';
 
     const isActive = (href: string) =>
@@ -84,14 +99,24 @@ export function AvcoSidebar({
             className="border-r-0"
             {...props}
         >
-            <SidebarHeader className="h-16 justify-center px-3">
-                <Link href="/" className="flex items-center gap-2 pl-1">
+            <SidebarHeader className="h-16 flex-row items-center justify-between gap-2 px-3">
+                <Link href="/" className="flex min-w-0 items-center gap-2 pl-1">
                     {expanded ? (
                         <Wordmark />
                     ) : (
                         <Wordmark className="text-[15px]" />
                     )}
                 </Link>
+                {isMobile && (
+                    <button
+                        type="button"
+                        onClick={() => setOpenMobile(false)}
+                        aria-label="Close navigation"
+                        className="avco-btn flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                        <X className="size-5" />
+                    </button>
+                )}
             </SidebarHeader>
 
             <SidebarContent>
@@ -173,15 +198,16 @@ export function AvcoSidebar({
                                     </SidebarMenuButton>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent
-                                    side="right"
-                                    align="end"
-                                    className="min-w-56 rounded-lg"
+                                    side={isMobile ? 'top' : 'right'}
+                                    align={isMobile ? 'start' : 'end'}
+                                    collisionPadding={12}
+                                    className="w-[min(18rem,calc(100vw-24px))] min-w-56 rounded-lg"
                                 >
                                     <DropdownMenuLabel className="font-normal">
                                         <div className="text-[14px] font-medium">
                                             {user.name}
                                         </div>
-                                        <div className="text-[13px] text-muted-foreground">
+                                        <div className="text-[13px] break-all text-muted-foreground">
                                             {user.email}
                                         </div>
                                     </DropdownMenuLabel>

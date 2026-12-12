@@ -13,11 +13,13 @@ export function FieldsPane({ fields }: { fields: FieldRow[] }) {
     return (
         <div>
             {/* border-separate so the zebra cells can keep their rounded corners */}
-            <table className="w-full border-separate border-spacing-0 text-[14px] leading-5">
+            <table className="w-full table-fixed border-separate border-spacing-0 text-[14px] leading-5">
                 <thead>
                     <tr className="h-8 text-left text-[13px] text-muted-foreground">
-                        <th className="w-[190px] pl-3 font-normal">Field</th>
-                        <th className="font-normal">Extracted</th>
+                        <th className="w-[34%] pr-2 pl-3 font-normal sm:w-[190px]">
+                            Field
+                        </th>
+                        <th className="pr-2 font-normal">Extracted</th>
                         <th className="pr-3 font-normal">
                             Declared or on file
                         </th>
@@ -34,7 +36,7 @@ export function FieldsPane({ fields }: { fields: FieldRow[] }) {
                             >
                                 <td
                                     className={cn(
-                                        'w-[190px] rounded-l-lg pl-3 align-middle text-muted-foreground',
+                                        'w-[34%] rounded-l-lg py-2 pr-2 pl-3 align-middle text-muted-foreground sm:w-[190px]',
                                         zebra && 'bg-muted',
                                         row.status === 'mismatch' &&
                                             'shadow-[inset_3px_0_0_#B42318]',
@@ -44,7 +46,7 @@ export function FieldsPane({ fields }: { fields: FieldRow[] }) {
                                 </td>
                                 <td
                                     className={cn(
-                                        'align-middle font-medium',
+                                        'py-2 pr-2 align-middle font-medium [overflow-wrap:anywhere]',
                                         zebra && 'bg-muted',
                                     )}
                                 >
@@ -52,7 +54,7 @@ export function FieldsPane({ fields }: { fields: FieldRow[] }) {
                                 </td>
                                 <td
                                     className={cn(
-                                        'rounded-r-lg pr-3 align-middle',
+                                        'rounded-r-lg py-2 pr-3 align-middle [overflow-wrap:anywhere]',
                                         zebra && 'bg-muted',
                                         row.status === 'mismatch' &&
                                             'font-medium text-destructive',

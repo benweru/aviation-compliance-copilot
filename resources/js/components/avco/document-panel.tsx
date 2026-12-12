@@ -20,11 +20,11 @@ export function DocumentPanel({ documents }: { documents: DocumentItem[] }) {
 
     if (!open) {
         return (
-            <section className="avco-surface flex h-full min-h-0 w-14 shrink-0 flex-col items-center gap-3 rounded-xl bg-muted pt-4">
+            <section className="avco-surface flex h-14 w-full shrink-0 flex-row items-center gap-3 rounded-xl bg-muted px-3 lg:h-full lg:min-h-0 lg:w-14 lg:flex-col lg:px-0 lg:pt-4">
                 <button
                     type="button"
                     onClick={() => setOpen(true)}
-                    className="avco-btn rounded-lg p-2 text-muted-foreground hover:bg-accent hover:text-foreground"
+                    className="avco-btn flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
                     aria-label="Show documents"
                 >
                     <PanelLeftOpen className="size-4" />
@@ -36,7 +36,7 @@ export function DocumentPanel({ documents }: { documents: DocumentItem[] }) {
 
     return (
         <Collapsible open={open} onOpenChange={setOpen} asChild>
-            <section className="avco-surface flex h-full min-h-0 w-full max-w-full shrink-0 flex-col overflow-hidden rounded-xl bg-muted lg:h-[min(70vh,560px)] lg:w-[552px]">
+            <section className="avco-surface flex h-[min(55svh,460px)] min-h-0 w-full max-w-full shrink-0 flex-col overflow-hidden rounded-xl bg-muted lg:h-[min(70vh,560px)] lg:w-[552px]">
                 <div className="flex h-14 items-center justify-between gap-2 px-3 sm:px-4">
                     <div className="flex min-w-0 items-center gap-2 text-[14px] font-medium">
                         <FileText className="size-4 shrink-0" />
@@ -146,7 +146,7 @@ export function DocumentPanel({ documents }: { documents: DocumentItem[] }) {
                                     src={current.url}
                                     title={current.label}
                                     sandbox=""
-                                    className="h-[560px] w-full rounded-sm bg-white"
+                                    className="h-[400px] w-full rounded-sm bg-white lg:h-[560px]"
                                 />
                             ))}
                     </div>

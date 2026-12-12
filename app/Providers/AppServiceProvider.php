@@ -53,6 +53,7 @@ class AppServiceProvider extends ServiceProvider
     protected function configureDefaults(): void
     {
         Gate::define('viewAudit', fn (User $user) => $user->isInspector());
+        Gate::define('manageInspectors', fn (User $user) => $user->isAdmin());
 
         Date::use(CarbonImmutable::class);
 

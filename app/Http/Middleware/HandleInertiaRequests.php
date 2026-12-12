@@ -48,6 +48,7 @@ class HandleInertiaRequests extends Middleware
                     'role_label' => $request->user()->role->label(),
                     'initials' => $request->user()->initials(),
                     'is_inspector' => $request->user()->isInspector(),
+                    'is_admin' => $request->user()->isAdmin(),
                     'phone' => $request->user()->phone,
                     'organization' => $request->user()->organization,
                     'licence_reference' => $request->user()->licence_reference,
