@@ -244,26 +244,20 @@
         transition: background-color 120ms var(--avco-ease-out);
     }
 
-    .avco-table-row::before {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        width: 2px;
-        content: '';
-        background: var(--primary);
-        opacity: 0;
-        transition: opacity 120ms var(--avco-ease-out);
-    }
-
+    /* Left accent lives on the first cell: a ::before on <tr> becomes an anonymous table cell and shifts every column. */
     .avco-table-row:hover,
     .avco-table-row:focus-within {
         background-color: var(--accent);
     }
 
-    .avco-table-row:hover::before,
-    .avco-table-row:focus-within::before {
-        opacity: 1;
+    .avco-table-row > td:first-child {
+        box-shadow: inset 2px 0 0 transparent;
+        transition: box-shadow 120ms var(--avco-ease-out);
+    }
+
+    .avco-table-row:hover > td:first-child,
+    .avco-table-row:focus-within > td:first-child {
+        box-shadow: inset 2px 0 0 var(--primary);
     }
 
     .avco-table-row--enter {
@@ -356,7 +350,7 @@
         .avco-btn,
         .avco-surface-interactive,
         .avco-table-row,
-        .avco-table-row::before,
+        .avco-table-row > td:first-child,
         .avco-loading-btn__idle,
         .avco-loading-btn__busy,
         .avco-field-ring,
