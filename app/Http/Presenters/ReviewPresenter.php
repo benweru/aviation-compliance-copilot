@@ -58,6 +58,25 @@ class ReviewPresenter
             'mismatch' => $total !== null && abs($total - $declared) > 0.5,
             'below_minimum' => $total !== null && $total < RuleChecks::MIN_TOTAL_HOURS,
             'mode' => $application->extraction['logbook']['mode'] ?? null,
+            'hours' => self::hourBars($application, $fields),
+        ];
+    }
+
+    /**
+     * Logbook-extracted vs applicant-declared hours against the KCAA PPL(A) minimums.
+     *
+     * @param  array<string, mixed>  $fields
+     * @return list<array{key:string, label:string, minimum:int, extracted:float|null, declared:float|null}>
+     */
+    private static function hourBars(Application $application, array $fields): array
+    {
+        $declared = $application->declared ?? [];
+        $num = fn (mixed $v): ?float => is_numeric($v) ? (float) $v : null;
+
+        return [
+            ['key' => 'total', 'label' => 'Total hours', 'minimum' => RuleChecks::MIN_TOTAL_HOURS, 'extracted' => $num($fields['total_hours'] ?? null), 'declared' => $num($declared['declared_total_hours'] ?? null)],
+            ['key' => 'solo', 'label' => 'Solo hours', 'minimum' => RuleChecks::MIN_SOLO_HOURS, 'extracted' => $num($fields['solo_hours'] ?? null), 'declared' => $num($declared['declared_solo_hours'] ?? null)],
+            ['key' => 'cross_country', 'label' => 'Solo cross-country', 'minimum' => RuleChecks::MIN_SOLO_CROSS_COUNTRY_HOURS, 'extracted' => $num($fields['cross_country_hours'] ?? null), 'declared' => $num($declared['declared_cross_country_hours'] ?? null)],
         ];
     }
 

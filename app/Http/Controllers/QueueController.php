@@ -40,6 +40,7 @@ class QueueController extends Controller
         $activeTotal = $statusCounts->except(ApplicationStatus::Withdrawn->value)->sum();
 
         return Inertia::render('queue/index', [
+            'sla' => $this->slaSummary(),
             'applications' => $applications->through(fn ($a) => ApplicationPresenter::row($a)),
             'counts' => [
                 'all' => $activeTotal,
@@ -51,6 +52,30 @@ class QueueController extends Controller
                 ->count(),
             'filters' => ['status' => $status?->value, 'search' => $search],
         ]);
+    }
+
+    /**
+     * Open-file SLA health from real submission dates (whole days since submission).
+     *
+     * @return array{sla_days:int, open:int, within:int, approaching:int, overdue:int}
+     */
+    private function slaSummary(): array
+    {
+        $slaDays = (int) config('avco.sla_days');
+        $warnFrom = (int) ceil($slaDays * 0.7);
+        $summary = ['sla_days' => $slaDays, 'open' => 0, 'within' => 0, 'approaching' => 0, 'overdue' => 0];
+
+        Application::query()
+            ->whereIn('status', [ApplicationStatus::Submitted, ApplicationStatus::UnderReview, ApplicationStatus::InfoRequested])
+            ->get(['id', 'submitted_at', 'decided_at'])
+            ->each(function (Application $a) use (&$summary, $slaDays, $warnFrom) {
+                $days = $a->daysWaiting();
+                $summary['open']++;
+                $bucket = $days > $slaDays ? 'overdue' : ($days >= $warnFrom ? 'approaching' : 'within');
+                $summary[$bucket]++;
+            });
+
+        return $summary;
     }
 
     public function claimNext(Request $request, ApplicationWorkflow $workflow): RedirectResponse

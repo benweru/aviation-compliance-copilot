@@ -3,6 +3,7 @@ import { FlaskConical, Play } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { MeterBar } from '@/components/avco/meter-bar';
 import { PageHeader } from '@/components/avco/page-header';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -119,11 +120,13 @@ export default function Evaluation({
                                 label="Micro precision"
                                 value={formatPercent(latestRun.micro.precision)}
                                 detail={`TP ${latestRun.micro.tp} · FP ${latestRun.micro.fp}`}
+                                meter={latestRun.micro.precision}
                             />
                             <StatTile
                                 label="Micro recall"
                                 value={formatPercent(latestRun.micro.recall)}
                                 detail={`TP ${latestRun.micro.tp} · FN ${latestRun.micro.fn}`}
+                                meter={latestRun.micro.recall}
                             />
                             <StatTile
                                 label="Citation accuracy"
@@ -131,11 +134,18 @@ export default function Evaluation({
                                     latestRun.citation_accuracy,
                                 )}
                                 detail="Verified clause refs"
+                                meter={latestRun.citation_accuracy}
                             />
                             <StatTile
                                 label="Injection checks"
                                 value={`${latestRun.injection.passed}/${latestRun.injection.total}`}
                                 detail="No extra findings"
+                                meter={
+                                    latestRun.injection.total > 0
+                                        ? latestRun.injection.passed /
+                                          latestRun.injection.total
+                                        : 1
+                                }
                             />
                             <StatTile
                                 label="Cases"
@@ -148,7 +158,33 @@ export default function Evaluation({
                             <h2 className="text-[16px] leading-6 font-semibold">
                                 Per-rule performance
                             </h2>
-                            <div className="mt-4 overflow-x-auto">
+                            <ul className="mt-4 space-y-2 md:hidden">
+                                {codeRows.map(([code, stats]) => (
+                                    <li
+                                        key={code}
+                                        className="rounded-xl bg-muted px-4 py-3"
+                                    >
+                                        <p className="font-mono text-[13px] break-all">
+                                            {code}
+                                        </p>
+                                        <p className="mt-1 text-[12px] text-muted-foreground">
+                                            TP {stats.tp} · FP {stats.fp} · FN{' '}
+                                            {stats.fn}
+                                        </p>
+                                        <ScoreCell
+                                            label="Precision"
+                                            value={stats.precision}
+                                            className="mt-3"
+                                        />
+                                        <ScoreCell
+                                            label="Recall"
+                                            value={stats.recall}
+                                            className="mt-2"
+                                        />
+                                    </li>
+                                ))}
+                            </ul>
+                            <div className="mt-4 hidden overflow-x-auto md:block">
                                 <table className="w-full text-[14px] leading-5">
                                     <thead>
                                         <tr className="h-10 text-left text-[13px] text-muted-foreground">
@@ -164,10 +200,10 @@ export default function Evaluation({
                                             <th className="w-[90px] font-normal">
                                                 FN
                                             </th>
-                                            <th className="w-[130px] font-normal">
+                                            <th className="w-[170px] font-normal">
                                                 Precision
                                             </th>
-                                            <th className="w-[130px] pr-4 font-normal">
+                                            <th className="w-[170px] pr-4 font-normal">
                                                 Recall
                                             </th>
                                         </tr>
@@ -187,15 +223,19 @@ export default function Evaluation({
                                                 <td>{stats.tp}</td>
                                                 <td>{stats.fp}</td>
                                                 <td>{stats.fn}</td>
-                                                <td>
-                                                    {formatPercent(
-                                                        stats.precision,
-                                                    )}
+                                                <td className="pr-4">
+                                                    <ScoreCell
+                                                        value={stats.precision}
+                                                        label="Precision"
+                                                        compact
+                                                    />
                                                 </td>
                                                 <td className="rounded-r-lg pr-4">
-                                                    {formatPercent(
-                                                        stats.recall,
-                                                    )}
+                                                    <ScoreCell
+                                                        value={stats.recall}
+                                                        label="Recall"
+                                                        compact
+                                                    />
                                                 </td>
                                             </tr>
                                         ))}
@@ -262,14 +302,42 @@ export default function Evaluation({
     );
 }
 
+function ScoreCell({
+    label,
+    value,
+    compact = false,
+    className,
+}: {
+    label: string;
+    value: number;
+    compact?: boolean;
+    className?: string;
+}) {
+    return (
+        <div className={className}>
+            <div className="flex items-baseline justify-between gap-2 text-[13px] leading-5">
+                {!compact && (
+                    <span className="text-muted-foreground">{label}</span>
+                )}
+                <span className="font-medium tabular-nums">
+                    {formatPercent(value)}
+                </span>
+            </div>
+            <MeterBar value={value} label={label} className="mt-1" />
+        </div>
+    );
+}
+
 function StatTile({
     label,
     value,
     detail,
+    meter,
 }: {
     label: string;
     value: string;
     detail: string;
+    meter?: number;
 }) {
     return (
         <div className="rounded-xl bg-muted px-5 py-4">
@@ -277,7 +345,10 @@ function StatTile({
             <p className="mt-1 text-[24px] leading-8 font-semibold tracking-[-0.015em] text-primary">
                 {value}
             </p>
-            <p className="mt-1 text-[13px] text-muted-foreground">{detail}</p>
+            {meter !== undefined && (
+                <MeterBar value={meter} label={label} className="mt-2" />
+            )}
+            <p className="mt-2 text-[13px] text-muted-foreground">{detail}</p>
         </div>
     );
 }

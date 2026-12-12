@@ -11,6 +11,7 @@ import { DocumentPanel } from '@/components/avco/document-panel';
 import { FieldsPane } from '@/components/avco/review/fields-pane';
 import { FindingsPane } from '@/components/avco/review/findings-pane';
 import { LogbookPane } from '@/components/avco/review/logbook-pane';
+import { HoursThresholdBars } from '@/components/avco/review/hours-threshold-bars';
 import { HistoryTimeline } from '@/components/avco/history-timeline';
 import { StatusPill } from '@/components/avco/status-dot';
 import { tabButtonId, tabPanelId, TextTabs } from '@/components/avco/text-tabs';
@@ -126,6 +127,10 @@ export default function Show({
                             role="tabpanel"
                             aria-labelledby={tabButtonId(tab)}
                         >
+                            {logbook &&
+                                (tab === 'findings' || tab === 'fields') && (
+                                    <HoursThresholdBars bars={logbook.hours} />
+                                )}
                             {tab === 'findings' && (
                                 <FindingsPane
                                     applicationId={application.id}
