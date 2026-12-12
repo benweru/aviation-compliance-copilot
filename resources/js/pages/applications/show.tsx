@@ -43,7 +43,7 @@ export default function ApplicationShow({
     return (
         <>
             <Head title={application.applicant} />
-            <main className="px-12 pt-10 pb-12">
+            <main className="px-4 pt-6 pb-8 sm:px-6 sm:pt-10 sm:pb-12">
                 <div className="mx-auto max-w-[720px]">
                     <Link
                         href="/applications"

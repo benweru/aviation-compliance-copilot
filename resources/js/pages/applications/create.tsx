@@ -53,7 +53,7 @@ export default function CreateApplication() {
     return (
         <>
             <Head title="New application" />
-            <main className="px-12 pt-10 pb-12">
+            <main className="px-4 pt-6 pb-8 sm:px-6 sm:pt-10 sm:pb-12">
                 <div className="mx-auto max-w-[720px]">
                     <Link
                         href="/applications"
@@ -75,7 +75,7 @@ export default function CreateApplication() {
                                 title="About you"
                                 helper="As they should appear on the licence and your identity document."
                             />
-                            <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5">
+                            <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
                                 <Field
                                     id="full_name"
                                     label="Full name"
@@ -174,7 +174,7 @@ export default function CreateApplication() {
                                 title="Experience and medical"
                                 helper="Enter totals from your logbook. PPL(A) needs at least 40 h, including 10 h solo and 5 h solo cross-country."
                             />
-                            <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5">
+                            <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
                                 <HoursField
                                     id="declared_total_hours"
                                     label="Total hours"
@@ -309,7 +309,7 @@ export default function CreateApplication() {
                             </div>
                         )}
 
-                        <div className="flex flex-wrap items-center justify-between gap-6">
+                        <div className="flex flex-col gap-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                             <div>
                                 <p className="text-[14px] text-muted-foreground">
                                     Your application is checked automatically,
@@ -325,6 +325,7 @@ export default function CreateApplication() {
                                 type="submit"
                                 size="lg"
                                 disabled={form.processing}
+                                className="min-h-11 w-full sm:w-auto"
                             >
                                 {form.processing && (
                                     <Spinner className="size-4" />
@@ -463,7 +464,7 @@ function FileDrop({
             ) : (
                 <label
                     htmlFor={inputId}
-                    className="flex h-16 cursor-pointer items-center gap-3 rounded-xl bg-muted px-4"
+                    className="flex min-h-28 w-full cursor-pointer items-center gap-3 rounded-xl bg-muted px-4"
                 >
                     <Upload className="size-4 shrink-0 text-muted-foreground" />
                     <span className="text-[13px] text-muted-foreground">

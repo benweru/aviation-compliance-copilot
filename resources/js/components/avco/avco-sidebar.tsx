@@ -112,7 +112,7 @@ export function AvcoSidebar({
                                                     : item.title
                                             }
                                             className={cn(
-                                                'avco-nav-item relative h-10 text-[14px] text-muted-foreground data-[active=true]:bg-white data-[active=true]:text-primary',
+                                                'avco-nav-item relative h-11 min-h-11 text-[14px] text-muted-foreground data-[active=true]:bg-white data-[active=true]:text-primary',
                                                 active &&
                                                     'before:absolute before:top-2 before:bottom-2 before:left-0 before:w-0.5 before:rounded-full before:bg-ring',
                                             )}

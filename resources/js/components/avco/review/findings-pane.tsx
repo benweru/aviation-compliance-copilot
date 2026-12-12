@@ -173,9 +173,11 @@ function FindingRow({
                     noted ? 'bg-[#C4C9D1]' : 'bg-destructive',
                 )}
             />
-            <div className="min-w-0">
-                <div className="font-medium">{finding.title}</div>
-                <div className="text-muted-foreground">{finding.detail}</div>
+            <div className="min-w-0 break-words">
+                <div className="font-medium break-words">{finding.title}</div>
+                <div className="break-words text-muted-foreground">
+                    {finding.detail}
+                </div>
                 <button
                     type="button"
                     aria-expanded={open}
@@ -183,7 +185,7 @@ function FindingRow({
                     className="mt-1 flex items-start gap-2 text-left text-[13px] leading-5 text-muted-foreground"
                 >
                     <BookOpen className="mt-0.5 size-3.5 shrink-0" />
-                    <span>
+                    <span className="break-words">
                         {regulation ? `${regulation} · ${source}` : source}
                         {!finding.verified && (
                             <span className="text-warning">

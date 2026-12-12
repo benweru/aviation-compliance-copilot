@@ -214,6 +214,7 @@ export default function Profile({
                                 <Button
                                     disabled={processing}
                                     data-test="update-profile-button"
+                                    className="min-h-11 w-full sm:w-auto"
                                 >
                                     Save
                                 </Button>

@@ -359,3 +359,12 @@
         }
     }
 }
+
+.avco-tabs-scroll {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.avco-tabs-scroll::-webkit-scrollbar {
+    display: none;
+}

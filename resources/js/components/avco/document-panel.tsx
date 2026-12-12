@@ -36,18 +36,20 @@ export function DocumentPanel({ documents }: { documents: DocumentItem[] }) {
 
     return (
         <Collapsible open={open} onOpenChange={setOpen} asChild>
-            <section className="avco-surface flex h-full min-h-0 w-[552px] shrink-0 flex-col overflow-hidden rounded-xl bg-muted">
-                <div className="flex h-14 items-center justify-between px-4">
-                    <div className="flex items-center gap-2 text-[14px] font-medium">
-                        <FileText className="size-4" />
-                        {current?.label ?? 'No documents'}
+            <section className="avco-surface flex h-full min-h-0 w-full max-w-full shrink-0 flex-col overflow-hidden rounded-xl bg-muted lg:h-[min(70vh,560px)] lg:w-[552px]">
+                <div className="flex h-14 items-center justify-between gap-2 px-3 sm:px-4">
+                    <div className="flex min-w-0 items-center gap-2 text-[14px] font-medium">
+                        <FileText className="size-4 shrink-0" />
+                        <span className="truncate">
+                            {current?.label ?? 'No documents'}
+                        </span>
                         {current && (
-                            <span className="font-normal text-muted-foreground">
+                            <span className="shrink-0 font-normal whitespace-nowrap text-muted-foreground">
                                 {index + 1} of {documents.length}
                             </span>
                         )}
                     </div>
-                    <div className="flex items-center gap-1 text-[14px] text-muted-foreground">
+                    <div className="flex shrink-0 items-center gap-1 text-[14px] text-muted-foreground">
                         <button
                             type="button"
                             className="avco-btn rounded-lg p-2 hover:bg-accent"
@@ -56,7 +58,9 @@ export function DocumentPanel({ documents }: { documents: DocumentItem[] }) {
                         >
                             <Minus className="size-4" />
                         </button>
-                        <span className="w-11 text-center">{zoom}%</span>
+                        <span className="hidden w-11 text-center sm:inline">
+                            {zoom}%
+                        </span>
                         <button
                             type="button"
                             className="avco-btn rounded-lg p-2 hover:bg-accent"
@@ -70,15 +74,16 @@ export function DocumentPanel({ documents }: { documents: DocumentItem[] }) {
                         <button
                             type="button"
                             onClick={() => setOpen(false)}
-                            className="avco-btn ml-2 flex h-10 items-center gap-2 rounded-lg px-3 text-foreground hover:bg-accent"
+                            className="avco-btn ml-1 flex h-10 items-center gap-2 rounded-lg px-2 text-foreground hover:bg-accent sm:ml-2 sm:px-3"
+                            aria-label="Collapse document panel"
                         >
                             <PanelLeftClose className="size-4" />
-                            Collapse
+                            <span className="hidden sm:inline">Collapse</span>
                         </button>
                     </div>
                 </div>
                 <CollapsibleContent className="flex min-h-0 flex-1">
-                    <div className="flex w-[72px] flex-col items-center gap-3 pt-2">
+                    <div className="flex w-14 shrink-0 flex-col items-center gap-3 pt-2 sm:w-[72px]">
                         {documents.map((doc, i) => (
                             <button
                                 key={doc.id}
@@ -133,7 +138,7 @@ export function DocumentPanel({ documents }: { documents: DocumentItem[] }) {
                                     style={{
                                         width: `${(zoom / 100) * 380}px`,
                                     }}
-                                    className="max-w-none rounded-sm shadow-[0_4px_16px_rgba(33,41,52,0.12)]"
+                                    className="h-auto max-w-full rounded-sm shadow-[0_4px_16px_rgba(33,41,52,0.12)]"
                                     onError={() => setImageMissing(true)}
                                 />
                             ) : (

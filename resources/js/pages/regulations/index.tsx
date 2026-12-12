@@ -80,15 +80,48 @@ export default function Regulations({
     return (
         <>
             <Head title="Regulations" />
-            <main className="px-12 pt-10 pb-12">
+            <main className="px-4 pt-6 pb-8 sm:px-6 sm:pt-10 sm:pb-12">
                 <PageHeader
                     title="Regulations"
                     description={`Civil Aviation (Personnel Licensing) Regulations, 2018 · Legal Notice No. 95 · ${totalClauses} clauses`}
                 />
 
-                <div className="sticky top-0 z-10 -mx-12 mt-8 border-b border-border bg-background/90 px-12 py-4 backdrop-blur-sm">
-                    <div className="flex flex-wrap items-center gap-3">
-                        <div className="grid gap-1">
+                <div className="sticky top-14 z-10 -mx-4 mt-8 border-b border-border bg-background/90 px-4 py-4 backdrop-blur-sm sm:-mx-6 sm:px-6 md:top-0">
+                    <div className="flex min-w-0 flex-col gap-3">
+                        <div className="avco-tabs-scroll flex gap-2 overflow-x-auto pb-1 md:hidden">
+                            <PartChip
+                                active={!part}
+                                label="All parts"
+                                onClick={() =>
+                                    router.get(
+                                        '/regulations',
+                                        browseParams({ part: undefined }),
+                                        {
+                                            preserveState: true,
+                                            replace: true,
+                                        },
+                                    )
+                                }
+                            />
+                            {parts.map((item) => (
+                                <PartChip
+                                    key={item.part}
+                                    active={part === item.part}
+                                    label={`${item.part} (${item.count})`}
+                                    onClick={() =>
+                                        router.get(
+                                            '/regulations',
+                                            browseParams({ part: item.part }),
+                                            {
+                                                preserveState: true,
+                                                replace: true,
+                                            },
+                                        )
+                                    }
+                                />
+                            ))}
+                        </div>
+                        <div className="grid gap-1 max-md:hidden">
                             <label
                                 htmlFor="reg-part"
                                 className="text-[12px] font-medium text-muted-foreground"
@@ -108,7 +141,7 @@ export default function Regulations({
                                         { preserveState: true, replace: true },
                                     );
                                 }}
-                                className="h-10 min-w-[10rem] rounded-lg border border-input bg-background px-3 text-[14px]"
+                                className="h-11 min-h-11 min-w-[10rem] rounded-lg border border-input bg-background px-3 text-base md:text-sm"
                             >
                                 <option value="">All parts</option>
                                 {parts.map((item) => (
@@ -170,7 +203,7 @@ export default function Regulations({
                             </button>
                         )}
 
-                        <label className="mt-5 flex h-10 min-w-[280px] flex-1 items-center gap-2 rounded-lg bg-muted px-3 text-[14px] text-muted-foreground focus-within:shadow-[0_0_0_3px_rgba(227,116,99,.25)]">
+                        <label className="mt-5 flex h-11 min-h-11 w-full min-w-0 flex-1 items-center gap-2 rounded-lg bg-muted px-3 text-base text-muted-foreground focus-within:shadow-[0_0_0_3px_rgba(227,116,99,.25)] md:text-[14px]">
                             <Search className="size-4 shrink-0" />
                             <input
                                 value={search}
@@ -220,6 +253,31 @@ export default function Regulations({
     );
 }
 
+function PartChip({
+    label,
+    active,
+    onClick,
+}: {
+    label: string;
+    active: boolean;
+    onClick: () => void;
+}) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            className={cn(
+                'min-h-11 shrink-0 snap-start rounded-full border px-3 text-[14px] whitespace-nowrap',
+                active
+                    ? 'border-primary bg-primary/5 font-medium text-primary'
+                    : 'border-border bg-background text-muted-foreground',
+            )}
+        >
+            {label}
+        </button>
+    );
+}
+
 function ClauseRow({ clause }: { clause: Clause }) {
     const [open, setOpen] = useState(false);
     const place = [clause.subheading, clause.part].filter(Boolean).join(' · ');
@@ -244,7 +302,9 @@ function ClauseRow({ clause }: { clause: Clause }) {
                     </span>
                 )}
             </div>
-            <p className={cn('mt-2', !open && 'line-clamp-3')}>{clause.text}</p>
+            <p className={cn('mt-2 break-words', !open && 'line-clamp-3')}>
+                {clause.text}
+            </p>
             <button
                 type="button"
                 onClick={() => setOpen((value) => !value)}

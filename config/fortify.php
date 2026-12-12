@@ -118,6 +118,7 @@ return [
         'login' => 'login',
         'two-factor' => 'two-factor',
         'passkeys' => 'passkeys',
+        'register' => 'register',
     ],
 
     /*
@@ -161,8 +162,8 @@ return [
     */
 
     'features' => [
-        // Demo app: accounts are seeded, so self-registration and password reset are off.
-        // Features::registration(),
+        // Self-registration is open; password reset stays off (no mail server in demo).
+        Features::registration(),
         // Features::resetPasswords(),
         Features::emailVerification(),
         Features::twoFactorAuthentication([
