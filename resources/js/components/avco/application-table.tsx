@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import type { CSSProperties } from 'react';
 import { InitialsAvatar } from '@/components/avco/initials-avatar';
 import { StatusDot } from '@/components/avco/status-dot';
 import {
@@ -52,9 +53,14 @@ export function ApplicationTable({
                             key={row.id}
                             onClick={() => router.visit(hrefFor(row))}
                             className={cn(
-                                'h-[52px] cursor-pointer transition-colors hover:bg-accent',
+                                'avco-table-row avco-table-row--enter h-[52px] cursor-pointer',
                                 i % 2 === 0 && 'bg-muted',
                             )}
+                            style={
+                                {
+                                    '--avco-row-i': i,
+                                } as CSSProperties
+                            }
                         >
                             <td className="rounded-l-lg pl-4 font-mono text-[13px]">
                                 <a
@@ -142,7 +148,9 @@ function InspectorTooltip({
                     )}
                 </span>
             </TooltipTrigger>
-            <TooltipContent>{label}</TooltipContent>
+            <TooltipContent className="avco-tooltip-content">
+                {label}
+            </TooltipContent>
         </Tooltip>
     );
 }
@@ -170,7 +178,10 @@ export function Pagination({
                     onClick={() =>
                         prev && router.visit(prev, { preserveScroll: true })
                     }
-                    className={cn(prev && 'font-medium text-foreground')}
+                    className={cn(
+                        'avco-btn rounded-sm px-1',
+                        prev && 'font-medium text-foreground',
+                    )}
                 >
                     Previous
                 </button>
@@ -180,7 +191,10 @@ export function Pagination({
                     onClick={() =>
                         next && router.visit(next, { preserveScroll: true })
                     }
-                    className={cn(next && 'font-medium text-foreground')}
+                    className={cn(
+                        'avco-btn rounded-sm px-1',
+                        next && 'font-medium text-foreground',
+                    )}
                 >
                     Next
                 </button>

@@ -10,7 +10,7 @@ export function PageHeader({
     action?: ReactNode;
 }) {
     return (
-        <div className="flex items-end justify-between gap-6">
+        <div className="avco-enter flex items-end justify-between gap-6">
             <div>
                 <h1 className="text-[24px] leading-8 font-semibold tracking-[-0.015em]">
                     {title}

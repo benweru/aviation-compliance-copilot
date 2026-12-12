@@ -67,7 +67,7 @@ export default function Queue({
     return (
         <>
             <Head title="Review queue" />
-            <main className="px-12 pt-10 pb-12">
+            <main className="avco-enter px-12 pt-10 pb-12">
                 <PageHeader
                     title="Review queue"
                     description={`${waiting} applications are waiting. AI pre-checks each one; inspectors decide.`}
@@ -75,6 +75,7 @@ export default function Queue({
                         <Button
                             size="lg"
                             disabled={claiming || waiting === 0}
+                            className="avco-btn avco-btn-primary"
                             onClick={() =>
                                 router.post(
                                     '/queue/claim-next',
@@ -86,7 +87,29 @@ export default function Queue({
                                 )
                             }
                         >
-                            Claim next application
+                            <span className="avco-loading-btn__stack">
+                                <span
+                                    className={
+                                        claiming
+                                            ? 'avco-loading-btn__idle avco-loading-btn__idle--hidden'
+                                            : 'avco-loading-btn__idle'
+                                    }
+                                    aria-hidden={claiming}
+                                >
+                                    Claim next application
+                                </span>
+                                <span
+                                    className={
+                                        claiming
+                                            ? 'avco-loading-btn__busy'
+                                            : 'avco-loading-btn__busy avco-loading-btn__busy--hidden'
+                                    }
+                                    aria-hidden={!claiming}
+                                >
+                                    <span className="avco-spinner-ring" />
+                                    Claim next application
+                                </span>
+                            </span>
                         </Button>
                     }
                 />
@@ -101,7 +124,7 @@ export default function Queue({
                             href: tabHref(key),
                         }))}
                     />
-                    <label className="flex h-10 w-[300px] items-center gap-2 rounded-lg bg-muted px-3 text-[14px] text-muted-foreground focus-within:shadow-[0_0_0_3px_rgba(227,116,99,.25)]">
+                    <label className="avco-field-ring flex h-10 w-[300px] items-center gap-2 rounded-lg border border-transparent bg-muted px-3 text-[14px] text-muted-foreground focus-within:border-input focus-within:shadow-[0_0_0_3px_rgba(227,116,99,.25)]">
                         <Search className="size-4" />
                         <input
                             value={search}

@@ -20,11 +20,11 @@ export function DocumentPanel({ documents }: { documents: DocumentItem[] }) {
 
     if (!open) {
         return (
-            <section className="flex h-full min-h-0 w-14 shrink-0 flex-col items-center gap-3 rounded-xl bg-muted pt-4">
+            <section className="avco-surface flex h-full min-h-0 w-14 shrink-0 flex-col items-center gap-3 rounded-xl bg-muted pt-4">
                 <button
                     type="button"
                     onClick={() => setOpen(true)}
-                    className="rounded-lg p-2 text-muted-foreground hover:bg-accent hover:text-foreground"
+                    className="avco-btn rounded-lg p-2 text-muted-foreground hover:bg-accent hover:text-foreground"
                     aria-label="Show documents"
                 >
                     <PanelLeftOpen className="size-4" />
@@ -36,7 +36,7 @@ export function DocumentPanel({ documents }: { documents: DocumentItem[] }) {
 
     return (
         <Collapsible open={open} onOpenChange={setOpen} asChild>
-            <section className="flex h-full min-h-0 w-[552px] shrink-0 flex-col overflow-hidden rounded-xl bg-muted">
+            <section className="avco-surface flex h-full min-h-0 w-[552px] shrink-0 flex-col overflow-hidden rounded-xl bg-muted">
                 <div className="flex h-14 items-center justify-between px-4">
                     <div className="flex items-center gap-2 text-[14px] font-medium">
                         <FileText className="size-4" />
@@ -50,7 +50,7 @@ export function DocumentPanel({ documents }: { documents: DocumentItem[] }) {
                     <div className="flex items-center gap-1 text-[14px] text-muted-foreground">
                         <button
                             type="button"
-                            className="rounded-lg p-2 hover:bg-accent"
+                            className="avco-btn rounded-lg p-2 hover:bg-accent"
                             onClick={() => setZoom((z) => Math.max(50, z - 25))}
                             aria-label="Zoom out"
                         >
@@ -59,7 +59,7 @@ export function DocumentPanel({ documents }: { documents: DocumentItem[] }) {
                         <span className="w-11 text-center">{zoom}%</span>
                         <button
                             type="button"
-                            className="rounded-lg p-2 hover:bg-accent"
+                            className="avco-btn rounded-lg p-2 hover:bg-accent"
                             onClick={() =>
                                 setZoom((z) => Math.min(200, z + 25))
                             }
@@ -70,7 +70,7 @@ export function DocumentPanel({ documents }: { documents: DocumentItem[] }) {
                         <button
                             type="button"
                             onClick={() => setOpen(false)}
-                            className="ml-2 flex h-10 items-center gap-2 rounded-lg px-3 text-foreground hover:bg-accent"
+                            className="avco-btn ml-2 flex h-10 items-center gap-2 rounded-lg px-3 text-foreground hover:bg-accent"
                         >
                             <PanelLeftClose className="size-4" />
                             Collapse
@@ -92,7 +92,7 @@ export function DocumentPanel({ documents }: { documents: DocumentItem[] }) {
                             >
                                 <span
                                     className={cn(
-                                        'flex h-[52px] w-10 flex-col gap-1 rounded bg-white p-[5px] shadow-sm',
+                                        'avco-surface avco-surface-interactive flex h-[52px] w-10 flex-col gap-1 rounded bg-white p-[5px]',
                                         i === index &&
                                             'ring-2 ring-primary ring-offset-2 ring-offset-muted',
                                     )}

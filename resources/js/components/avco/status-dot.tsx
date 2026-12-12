@@ -10,7 +10,7 @@ export const STATUS_COLOURS: Record<ApplicationStatus, string> = {
     withdrawn: '#6B7280',
 };
 
-/** Status shown as a small coloured dot plus text (no pill). */
+/** Status capsule: tinted background, inset ring, and status dot. */
 export function StatusDot({
     status,
     label,
@@ -21,9 +21,15 @@ export function StatusDot({
     className?: string;
 }) {
     return (
-        <span className={cn('inline-flex items-center gap-2', className)}>
+        <span
+            className={cn(
+                'avco-status-pill',
+                `avco-status-pill--${status}`,
+                className,
+            )}
+        >
             <span
-                className="size-2 shrink-0 rounded-full"
+                className="avco-status-pill__dot"
                 style={{ background: STATUS_COLOURS[status] }}
             />
             {label}
@@ -40,9 +46,9 @@ export function StatusPill({
     label: string;
 }) {
     return (
-        <span className="inline-flex h-7 items-center gap-2 rounded-full bg-[#EEF2F8] px-3 text-[13px] font-medium text-primary">
+        <span className={cn('avco-status-pill', `avco-status-pill--${status}`)}>
             <span
-                className="size-1.5 rounded-full"
+                className="avco-status-pill__dot"
                 style={{ background: STATUS_COLOURS[status] }}
             />
             {label}
