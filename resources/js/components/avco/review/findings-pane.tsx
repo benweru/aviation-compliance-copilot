@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { BookOpen, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
+import { Spinner } from '@/components/ui/spinner';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { Finding } from '@/types/avco';
@@ -65,16 +66,26 @@ export function FindingsPane({
                         disabled={checking}
                         className="inline-flex shrink-0 items-center gap-1.5 text-[14px] leading-5 text-muted-foreground hover:text-foreground disabled:opacity-50"
                     >
-                        <RefreshCw
-                            className={cn(
-                                'size-3.5',
-                                checking && 'animate-spin',
-                            )}
-                        />
-                        Re-run check
+                        {checking ? (
+                            <Spinner className="size-3.5" />
+                        ) : (
+                            <RefreshCw className="size-3.5" />
+                        )}
+                        {checking ? 'Running check…' : 'Re-run check'}
                     </button>
                 )}
             </div>
+
+            {checking && (
+                <p
+                    className="mt-3 flex items-center gap-2 text-[13px] leading-5 text-muted-foreground"
+                    role="status"
+                >
+                    <Spinner className="size-3.5" />
+                    Reading documents and checking against KCAA rules — this can
+                    take up to a minute…
+                </p>
+            )}
 
             {notChecked ? (
                 <div className="mt-6">
@@ -86,7 +97,14 @@ export function FindingsPane({
                             disabled={checking}
                             className="mt-2 text-[14px] leading-5 text-muted-foreground hover:text-foreground disabled:opacity-50"
                         >
-                            Run compliance check
+                            {checking ? (
+                                <span className="inline-flex items-center gap-2">
+                                    <Spinner className="size-3.5" />
+                                    Running check…
+                                </span>
+                            ) : (
+                                'Run compliance check'
+                            )}
                         </button>
                     )}
                 </div>

@@ -95,30 +95,10 @@ export default function Login({ status, demoLogins, oauthProviders }: Props) {
                                 className="avco-btn avco-btn-primary mt-4 h-11 min-h-11 w-full"
                                 disabled={processing}
                                 data-test="login-button"
+                                loading={processing}
+                                loadingText="Signing in…"
                             >
-                                <span className="avco-loading-btn__stack w-full">
-                                    <span
-                                        className={
-                                            processing
-                                                ? 'avco-loading-btn__idle avco-loading-btn__idle--hidden'
-                                                : 'avco-loading-btn__idle'
-                                        }
-                                        aria-hidden={processing}
-                                    >
-                                        Log in
-                                    </span>
-                                    <span
-                                        className={
-                                            processing
-                                                ? 'avco-loading-btn__busy'
-                                                : 'avco-loading-btn__busy avco-loading-btn__busy--hidden'
-                                        }
-                                        aria-hidden={!processing}
-                                    >
-                                        <span className="avco-spinner-ring" />
-                                        Log in
-                                    </span>
-                                </span>
+                                Log in
                             </Button>
                         </div>
                     </>

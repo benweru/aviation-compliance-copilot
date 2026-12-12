@@ -94,30 +94,10 @@ export default function Register({ oauthProviders }: Props) {
                                 className="avco-btn avco-btn-primary mt-2 h-11 min-h-11 w-full"
                                 disabled={processing}
                                 data-test="register-button"
+                                loading={processing}
+                                loadingText="Creating account…"
                             >
-                                <span className="avco-loading-btn__stack w-full">
-                                    <span
-                                        className={
-                                            processing
-                                                ? 'avco-loading-btn__idle avco-loading-btn__idle--hidden'
-                                                : 'avco-loading-btn__idle'
-                                        }
-                                        aria-hidden={processing}
-                                    >
-                                        Create account
-                                    </span>
-                                    <span
-                                        className={
-                                            processing
-                                                ? 'avco-loading-btn__busy'
-                                                : 'avco-loading-btn__busy avco-loading-btn__busy--hidden'
-                                        }
-                                        aria-hidden={!processing}
-                                    >
-                                        <span className="avco-spinner-ring" />
-                                        Create account
-                                    </span>
-                                </span>
+                                Create account
                             </Button>
                         </div>
                     </>

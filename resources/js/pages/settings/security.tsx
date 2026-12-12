@@ -115,6 +115,8 @@ export default function Security(props: Props) {
                                 <Button
                                     disabled={processing}
                                     data-test="update-password-button"
+                                    loading={processing}
+                                    loadingText="Saving…"
                                     className="min-h-11 w-full sm:w-auto"
                                 >
                                     Save

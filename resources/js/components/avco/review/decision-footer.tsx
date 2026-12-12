@@ -1,6 +1,7 @@
 import { router, useForm } from '@inertiajs/react';
 import { UserCheck } from 'lucide-react';
 import { useState } from 'react';
+import { Spinner } from '@/components/ui/spinner';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -27,8 +28,10 @@ export function DecisionFooter({
         },
     );
     const [claiming, setClaiming] = useState(false);
+    const [pending, setPending] = useState<Decision | null>(null);
 
     const submit = (decision: Decision) => {
+        setPending(decision);
         form.transform((data) => ({ ...data, decision }));
         form.post(`/review/${application.id}/decision`, {
             preserveScroll: true,
@@ -117,40 +120,27 @@ export function DecisionFooter({
                         onClick={() => submit('info_requested')}
                         className="avco-btn shrink-0 rounded-sm text-[14px] leading-5 text-muted-foreground hover:text-foreground disabled:opacity-50"
                     >
-                        Request more information
+                        {form.processing && pending === 'info_requested' ? (
+                            <span className="inline-flex items-center gap-2">
+                                <Spinner className="size-4" />
+                                Sending request…
+                            </span>
+                        ) : (
+                            'Request more information'
+                        )}
                     </button>
                     <Button
                         type="submit"
                         disabled={form.processing}
+                        loading={
+                            form.processing && pending !== 'info_requested'
+                        }
+                        loadingText="Recording decision…"
                         className="avco-btn avco-btn-primary shrink-0"
                     >
-                        <span className="avco-loading-btn__stack">
-                            <span
-                                className={
-                                    form.processing
-                                        ? 'avco-loading-btn__idle avco-loading-btn__idle--hidden'
-                                        : 'avco-loading-btn__idle'
-                                }
-                                aria-hidden={form.processing}
-                            >
-                                {form.data.decision === 'rejected'
-                                    ? 'Record rejection'
-                                    : 'Record approval'}
-                            </span>
-                            <span
-                                className={
-                                    form.processing
-                                        ? 'avco-loading-btn__busy'
-                                        : 'avco-loading-btn__busy avco-loading-btn__busy--hidden'
-                                }
-                                aria-hidden={!form.processing}
-                            >
-                                <span className="avco-spinner-ring" />
-                                {form.data.decision === 'rejected'
-                                    ? 'Record rejection'
-                                    : 'Record approval'}
-                            </span>
-                        </span>
+                        {form.data.decision === 'rejected'
+                            ? 'Record rejection'
+                            : 'Record approval'}
                     </Button>
                 </form>
             ) : can.claim ? (
@@ -161,6 +151,8 @@ export function DecisionFooter({
                     <Button
                         type="button"
                         disabled={claiming}
+                        loading={claiming}
+                        loadingText="Claiming…"
                         className="avco-btn avco-btn-primary"
                         onClick={() =>
                             router.post(
@@ -174,29 +166,7 @@ export function DecisionFooter({
                             )
                         }
                     >
-                        <span className="avco-loading-btn__stack">
-                            <span
-                                className={
-                                    claiming
-                                        ? 'avco-loading-btn__idle avco-loading-btn__idle--hidden'
-                                        : 'avco-loading-btn__idle'
-                                }
-                                aria-hidden={claiming}
-                            >
-                                Claim application
-                            </span>
-                            <span
-                                className={
-                                    claiming
-                                        ? 'avco-loading-btn__busy'
-                                        : 'avco-loading-btn__busy avco-loading-btn__busy--hidden'
-                                }
-                                aria-hidden={!claiming}
-                            >
-                                <span className="avco-spinner-ring" />
-                                Claim application
-                            </span>
-                        </span>
+                        Claim application
                     </Button>
                 </>
             ) : application.closed ? (

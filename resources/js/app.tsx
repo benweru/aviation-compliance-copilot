@@ -29,6 +29,9 @@ void createInertiaApp({
         );
     },
     progress: {
+        delay: 100,
         color: '#194271',
+        includeCSS: true,
+        showSpinner: true,
     },
 });
