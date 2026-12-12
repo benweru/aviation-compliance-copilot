@@ -22,7 +22,18 @@ class RestoreDemoFiles extends Command
             ->whereNotNull('known_fields')
             ->orderBy('id')
             ->each(function (ApplicationDocument $document) use ($docs, &$restored) {
-                if (Storage::disk('local')->exists($document->path)) {
+                $disk = Storage::disk('local');
+                $onDisk = $disk->exists($document->path);
+                $hasBlob = $document->blob()->exists();
+
+                if (! $hasBlob && $onDisk) {
+                    $document->storeBlob($disk->get($document->path));
+                    $restored++;
+
+                    return;
+                }
+
+                if ($onDisk || $hasBlob) {
                     return;
                 }
 
@@ -31,7 +42,8 @@ class RestoreDemoFiles extends Command
                     return;
                 }
 
-                Storage::disk('local')->put($document->path, $png);
+                $disk->put($document->path, $png);
+                $document->storeBlob($png);
                 $restored++;
             });
 

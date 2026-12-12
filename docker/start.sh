@@ -7,6 +7,7 @@ cd /app
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
+php artisan event:cache
 
 # Neon free compute sleeps. The first connection often fails while it wakes up.
 attempt=1

@@ -1,6 +1,11 @@
 import { router } from '@inertiajs/react';
 import { InitialsAvatar } from '@/components/avco/initials-avatar';
 import { StatusDot } from '@/components/avco/status-dot';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import type { ApplicationRow } from '@/types/avco';
 
@@ -101,18 +106,44 @@ export function ApplicationTable({
                                 />
                             </td>
                             <td className="rounded-r-lg">
-                                {row.inspector && (
-                                    <InitialsAvatar
-                                        initials={row.inspector.initials}
-                                        title={row.inspector.name}
-                                    />
-                                )}
+                                <InspectorTooltip inspector={row.inspector} />
                             </td>
                         </tr>
                     );
                 })}
             </tbody>
         </table>
+    );
+}
+
+function InspectorTooltip({
+    inspector,
+}: {
+    inspector: ApplicationRow['inspector'];
+}) {
+    const label = inspector?.name ?? 'Unassigned';
+
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <span
+                    tabIndex={0}
+                    title={label}
+                    aria-label={label}
+                    className="inline-flex rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    onClick={(event) => event.stopPropagation()}
+                >
+                    {inspector ? (
+                        <InitialsAvatar initials={inspector.initials} />
+                    ) : (
+                        <span className="flex size-7 items-center justify-center rounded-full border border-[#E3E6EB] bg-white text-[11px] text-muted-foreground">
+                            —
+                        </span>
+                    )}
+                </span>
+            </TooltipTrigger>
+            <TooltipContent>{label}</TooltipContent>
+        </Tooltip>
     );
 }
 

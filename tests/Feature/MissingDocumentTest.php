@@ -38,6 +38,7 @@ class MissingDocumentTest extends TestCase
             ->assertForbidden();
 
         Storage::disk('local')->delete($document->path);
+        $document->blob()->delete();
 
         $this->actingAs($owner)
             ->get(route('documents.show', $document))
@@ -85,6 +86,7 @@ class MissingDocumentTest extends TestCase
         ]);
 
         Storage::disk('local')->delete($missing->path);
+        $missing->blob()->delete();
         $this->assertFalse(Storage::disk('local')->exists($missing->path));
         $this->assertTrue(Storage::disk('local')->exists($kept->path));
         $this->assertFalse(Storage::disk('local')->exists($orphan->path));

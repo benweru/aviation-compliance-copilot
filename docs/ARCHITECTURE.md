@@ -114,6 +114,10 @@ Browse mode paginates clauses (25 per page) ordered by `regulation_number`. Sear
 
 The repo targets **129** PHPUnit tests on PostgreSQL (see README badge); feature tests cover workflow locks, audit integrity, compliance citations, evaluation scoring, and the new withdrawal, audit filter, regulation browse, and profile field behaviour. Frontend CI runs ESLint, Prettier, and `tsc` against the Vite bundle.
 
+## Upload persistence and back-button hygiene
+
+`application_document_blobs` stores upload bytes as base64 so demos survive ephemeral disk on Render Free; reads prefer the blob, fall back to the local file, and `absolutePath()` rehydrates disk for extractors. `PreventBackHistory` sends `Cache-Control: no-store` on authenticated routes so logout cannot revive cached pages from the back stack.
+
 ## Related reading
 
 - [`README.md`](../README.md) — product overview and quick start
