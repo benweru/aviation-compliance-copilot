@@ -62,7 +62,7 @@ export function ApplicationTable({
                                 } as CSSProperties
                             }
                         >
-                            <td className="rounded-l-lg pl-4 font-mono text-[13px]">
+                            <td className="rounded-l-lg pl-4 font-mono text-[13px] whitespace-nowrap">
                                 <a
                                     href={hrefFor(row)}
                                     onClick={(e) => e.preventDefault()}
