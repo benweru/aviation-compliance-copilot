@@ -395,6 +395,7 @@ function HoursField({
                 inputMode="decimal"
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
+                onWheel={(e) => e.currentTarget.blur()}
                 aria-invalid={Boolean(error)}
                 className={controlClass}
             />

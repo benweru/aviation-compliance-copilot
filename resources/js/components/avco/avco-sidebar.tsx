@@ -119,7 +119,7 @@ export function AvcoSidebar({
                                         >
                                             <Link
                                                 href={item.href}
-                                                prefetch
+                                                prefetch="hover"
                                                 aria-current={
                                                     active ? 'page' : undefined
                                                 }

@@ -70,7 +70,7 @@ class ApplicationWorkflow
             'local',
         );
 
-        return $application->documents()->create([
+        $document = $application->documents()->create([
             'type' => $type,
             'original_name' => mb_substr($file->getClientOriginalName(), 0, 200),
             'path' => $path,
@@ -79,6 +79,10 @@ class ApplicationWorkflow
             'sha256' => hash_file('sha256', Storage::disk('local')->path($path)),
             'known_fields' => $knownFields,
         ]);
+
+        $document->storeBlob((string) file_get_contents(Storage::disk('local')->path($path)));
+
+        return $document;
     }
 
     public function claim(Application $application, User $inspector): Application

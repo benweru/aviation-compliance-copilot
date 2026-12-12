@@ -60,7 +60,10 @@ class ApplicationPresenter
             'short_label' => $document->type->shortLabel(),
             'mime' => $document->mime,
             'is_image' => $document->isImage(),
-            'url' => route('documents.show', $document),
+            'url' => route('documents.show', [
+                'document' => $document,
+                'filename' => $document->downloadName(),
+            ]),
             'sha256' => $document->sha256,
         ];
     }

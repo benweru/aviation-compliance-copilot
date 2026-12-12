@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\DocumentType;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -31,9 +32,70 @@ class ApplicationDocument extends Model
         return $this->belongsTo(Application::class);
     }
 
+    public function blob(): HasOne
+    {
+        return $this->hasOne(ApplicationDocumentBlob::class, 'document_id');
+    }
+
+    public function contents(): ?string
+    {
+        $blob = $this->relationLoaded('blob') ? $this->blob : $this->blob()->first();
+        $encoded = $blob?->content_base64;
+        if ($encoded !== null && $encoded !== '') {
+            $decoded = base64_decode($encoded, true);
+            if ($decoded !== false) {
+                return $decoded;
+            }
+        }
+
+        $disk = Storage::disk('local');
+        if ($disk->exists($this->path)) {
+            return $disk->get($this->path);
+        }
+
+        return null;
+    }
+
+    public function storeBlob(string $bytes): void
+    {
+        $this->blob()->updateOrCreate(
+            ['document_id' => $this->id],
+            ['content_base64' => base64_encode($bytes)],
+        );
+    }
+
+    public function downloadName(): string
+    {
+        $name = preg_replace('/\s+/', '-', $this->original_name) ?? '';
+        $name = preg_replace('/[^a-zA-Z0-9._-]/', '', $name) ?? '';
+        $name = trim($name, '.-_');
+
+        if ($name !== '') {
+            return $name;
+        }
+
+        $extension = match ($this->mime) {
+            'image/png' => '.png',
+            'image/jpeg', 'image/jpg' => '.jpg',
+            'application/pdf' => '.pdf',
+            default => '',
+        };
+
+        return 'document'.$extension;
+    }
+
     public function absolutePath(): string
     {
-        return Storage::disk('local')->path($this->path);
+        $disk = Storage::disk('local');
+
+        if (! $disk->exists($this->path)) {
+            $bytes = $this->contents();
+            if ($bytes !== null) {
+                $disk->put($this->path, $bytes);
+            }
+        }
+
+        return $disk->path($this->path);
     }
 
     public function isImage(): bool

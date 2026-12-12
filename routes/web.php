@@ -9,6 +9,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\QueueController;
 use App\Http\Controllers\RegulationController;
 use App\Http\Controllers\ReviewController;
+use App\Http\Middleware\PreventBackHistory;
 use App\Models\Application;
 use Illuminate\Support\Facades\Route;
 
@@ -25,7 +26,7 @@ Route::middleware(['guest', 'throttle:20,1'])->group(function () {
 | Every route below needs a signed-in user ("auth" middleware). Each controller
 | action then asks ApplicationPolicy whether this user may do this thing.
 */
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified', PreventBackHistory::class])->group(function () {
     Route::get('/', HomeController::class)->name('home');
     Route::get('dashboard', HomeController::class)->name('dashboard');
 
@@ -45,7 +46,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('review/{application}/decision', [ReviewController::class, 'decide'])->middleware('throttle:30,1')->name('review.decide');
     Route::post('review/{application}/check', [ReviewController::class, 'check'])->middleware('throttle:10,1')->name('review.check');
 
-    Route::get('documents/{document}', [DocumentController::class, 'show'])->name('documents.show');
+    Route::get('documents/{document}/{filename?}', [DocumentController::class, 'show'])->name('documents.show');
     Route::get('regulations', [RegulationController::class, 'index'])->name('regulations.index');
 
     // Audit trail
