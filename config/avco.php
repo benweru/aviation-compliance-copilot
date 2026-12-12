@@ -24,4 +24,7 @@ return [
 
     // Show the demo account hint on the login page.
     'show_demo_logins' => (bool) env('AVCO_SHOW_DEMO_LOGINS', true),
+
+    // When false, new accounts are marked verified immediately (MAIL_MAILER=log in production).
+    'require_email_verification' => (bool) env('AVCO_REQUIRE_EMAIL_VERIFICATION', false),
 ];

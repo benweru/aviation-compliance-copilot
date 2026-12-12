@@ -7,6 +7,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -26,6 +27,24 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->attachRegistrationThrottle();
+    }
+
+    private function attachRegistrationThrottle(): void
+    {
+        $this->app->booted(function (): void {
+            $limiter = config('fortify.limiters.register');
+
+            if (! $limiter) {
+                return;
+            }
+
+            $route = Route::getRoutes()->getByName('register.store');
+
+            if ($route !== null) {
+                $route->middleware('throttle:'.$limiter);
+            }
+        });
     }
 
     /**

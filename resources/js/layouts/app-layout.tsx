@@ -2,6 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { AvcoSidebar } from '@/components/avco/avco-sidebar';
+import { Wordmark } from '@/components/avco/wordmark';
 import {
     SidebarInset,
     SidebarProvider,
@@ -117,10 +118,14 @@ export default function AppLayout({
                 onFocus={open}
                 onBlur={closeIfFocusLeft}
             />
-            <SidebarInset className="min-w-0">
-                <div className="p-3 md:hidden">
-                    <SidebarTrigger />
-                </div>
+            <SidebarInset className="min-w-0 overflow-x-hidden">
+                <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-border bg-background/95 px-4 backdrop-blur-sm md:hidden">
+                    <SidebarTrigger
+                        className="size-11 shrink-0"
+                        aria-label="Open navigation menu"
+                    />
+                    <Wordmark className="min-w-0 truncate text-[18px]" />
+                </header>
                 {children}
             </SidebarInset>
         </SidebarProvider>

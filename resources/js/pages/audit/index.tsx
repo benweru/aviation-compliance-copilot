@@ -86,7 +86,7 @@ export default function AuditTrail({
     return (
         <>
             <Head title="Audit trail" />
-            <main className="px-12 pt-10 pb-12">
+            <main className="px-4 pt-6 pb-8 sm:px-6 sm:pt-10 sm:pb-12">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <PageHeader
                         title="Audit trail"
@@ -118,7 +118,7 @@ export default function AuditTrail({
                     method="get"
                     action="/audit"
                     onSubmit={handleFilter}
-                    className="mt-8 flex flex-wrap items-end gap-3"
+                    className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"
                 >
                     <LabelledInput
                         id="audit-reference"
@@ -126,7 +126,7 @@ export default function AuditTrail({
                         value={reference}
                         onChange={setReference}
                         placeholder="PEL-2026-04801"
-                        className="w-56"
+                        className="w-full sm:max-w-xs"
                     />
                     <div className="grid gap-1">
                         <label
@@ -139,7 +139,7 @@ export default function AuditTrail({
                             id="audit-action"
                             value={action}
                             onChange={(e) => setAction(e.target.value)}
-                            className="h-9 min-w-[12rem] rounded-md border border-input bg-background px-3 text-[14px]"
+                            className="h-11 min-h-11 w-full rounded-md border border-input bg-background px-3 text-base md:text-sm"
                         >
                             <option value="">All actions</option>
                             {filterOptions.actions.map((item) => (
@@ -160,7 +160,7 @@ export default function AuditTrail({
                             id="audit-actor"
                             value={actorId}
                             onChange={(e) => setActorId(e.target.value)}
-                            className="h-9 min-w-[12rem] rounded-md border border-input bg-background px-3 text-[14px]"
+                            className="h-11 min-h-11 w-full rounded-md border border-input bg-background px-3 text-base md:text-sm"
                         >
                             <option value="">All actors</option>
                             {filterOptions.actors.map((item) => (
@@ -176,7 +176,7 @@ export default function AuditTrail({
                         type="date"
                         value={from}
                         onChange={setFrom}
-                        className="w-40"
+                        className="w-full"
                     />
                     <LabelledInput
                         id="audit-to"
@@ -184,26 +184,59 @@ export default function AuditTrail({
                         type="date"
                         value={to}
                         onChange={setTo}
-                        className="w-40"
+                        className="w-full"
                     />
-                    <button
-                        type="submit"
-                        className="h-9 rounded-md bg-primary px-4 text-[14px] font-medium text-primary-foreground hover:bg-primary/90"
-                    >
-                        Apply
-                    </button>
-                    {hasFilters && (
+                    <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-3">
                         <button
-                            type="button"
-                            onClick={handleReset}
-                            className="h-9 rounded-md border border-input bg-background px-3 text-[14px]"
+                            type="submit"
+                            className="min-h-11 flex-1 rounded-md bg-primary px-4 text-[14px] font-medium text-primary-foreground hover:bg-primary/90 sm:flex-none"
                         >
-                            Reset
+                            Apply
                         </button>
-                    )}
+                        {hasFilters && (
+                            <button
+                                type="button"
+                                onClick={handleReset}
+                                className="min-h-11 flex-1 rounded-md border border-input bg-background px-3 text-[14px] sm:flex-none"
+                            >
+                                Reset
+                            </button>
+                        )}
+                    </div>
                 </form>
 
-                <div className="mt-6 overflow-x-auto rounded-xl border border-border bg-background">
+                <div className="mt-6 flex flex-col gap-3 md:hidden">
+                    {events.data.length === 0 ? (
+                        <p className="py-10 text-center text-muted-foreground">
+                            No audit events found.
+                        </p>
+                    ) : (
+                        events.data.map((event) => (
+                            <article
+                                key={event.sequence}
+                                className="rounded-lg border border-border bg-background p-4 text-[14px]"
+                            >
+                                <p className="font-mono text-[13px] text-muted-foreground">
+                                    #{event.sequence} · {event.occurred_at}
+                                </p>
+                                <p className="mt-2 font-medium break-words">
+                                    {event.actor}
+                                </p>
+                                <p className="mt-1 font-medium break-words text-primary">
+                                    {event.action}
+                                </p>
+                                <p className="mt-2 font-mono text-[13px] break-all">
+                                    {event.reference || '—'}
+                                </p>
+                                <p className="mt-2 font-mono text-[12px] break-all text-muted-foreground">
+                                    {event.hash}
+                                </p>
+                            </article>
+                        ))
+                    )}
+                </div>
+
+                <div className="mt-6 hidden overflow-x-auto rounded-xl border border-border bg-background md:block">
                     <table className="w-full border-collapse text-left text-[14px]">
                         <thead>
                             <tr className="border-b border-border bg-muted/50 text-[12px] font-medium tracking-wide text-muted-foreground uppercase">
@@ -298,7 +331,7 @@ function LabelledInput({
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 placeholder={placeholder}
-                className={`h-9 rounded-md border border-input bg-background px-3 text-[14px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${className ?? ''}`}
+                className={`h-11 min-h-11 w-full rounded-md border border-input bg-background px-3 text-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:text-sm ${className ?? ''}`}
             />
         </div>
     );

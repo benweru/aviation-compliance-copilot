@@ -59,7 +59,7 @@ export default function Evaluation({
     return (
         <>
             <Head title="AI evaluation" />
-            <main className="px-12 pt-10 pb-12">
+            <main className="px-4 pt-6 pb-8 sm:px-6 sm:pt-10 sm:pb-12">
                 <PageHeader
                     title="AI evaluation"
                     description="How well the pre-check finds known problems across the PPL(A) evaluation set."

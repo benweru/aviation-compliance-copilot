@@ -54,13 +54,13 @@ export function TextTabs({
 
     return (
         <div
-            className="flex h-12 gap-6 text-[15px] whitespace-nowrap xl:gap-8"
+            className="avco-tabs-scroll -mx-4 flex min-h-11 snap-x snap-mandatory gap-4 overflow-x-auto px-4 text-[15px] whitespace-nowrap sm:mx-0 sm:gap-6 sm:px-0 xl:gap-8"
             role={links ? undefined : 'tablist'}
         >
             {tabs.map((tab, index) => {
                 const isActive = tab.key === active;
                 const className = cn(
-                    'h-12 pt-2 pb-3 transition-colors',
+                    'inline-flex min-h-11 shrink-0 snap-start items-center pt-2 pb-3 transition-colors',
                     isActive
                         ? 'font-medium text-foreground shadow-[inset_0_-2px_0_#194271]'
                         : 'text-muted-foreground hover:text-foreground',

@@ -36,8 +36,8 @@ export function DecisionFooter({
     };
 
     return (
-        <footer className="flex h-24 shrink-0 items-center gap-6 bg-muted px-12">
-            <p className="flex w-[272px] shrink-0 items-start gap-2 text-[14px] leading-5 whitespace-nowrap">
+        <footer className="flex shrink-0 flex-col gap-4 bg-muted px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-6 sm:px-6 lg:px-12">
+            <p className="flex min-w-0 items-start gap-2 text-[14px] leading-5 sm:w-[272px] sm:shrink-0">
                 <UserCheck className="mt-0.5 size-4 shrink-0" />
                 <span className="font-medium">
                     AI suggests, the inspector decides.

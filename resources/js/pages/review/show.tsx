@@ -62,8 +62,8 @@ export default function Show({
     return (
         <>
             <Head title={application.reference} />
-            <div className="flex h-svh flex-col overflow-hidden">
-                <header className="shrink-0 px-12 pt-8 pb-6">
+            <div className="flex min-h-svh flex-col overflow-hidden">
+                <header className="shrink-0 px-4 pt-6 pb-4 sm:px-6 sm:pt-8 sm:pb-6 lg:px-12">
                     <Link
                         href="/queue"
                         className="inline-flex items-center gap-1 text-[14px] leading-5 text-muted-foreground hover:text-foreground"
@@ -71,12 +71,12 @@ export default function Show({
                         <ArrowLeft className="size-4" />
                         Review queue
                     </Link>
-                    <div className="mt-2 flex items-center justify-between gap-6">
-                        <div className="flex min-w-0 items-baseline gap-4">
-                            <h1 className="text-[24px] leading-8 font-semibold tracking-[-0.015em]">
+                    <div className="mt-2 flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                        <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-4">
+                            <h1 className="text-[22px] leading-8 font-semibold tracking-[-0.015em] break-words sm:text-[24px]">
                                 {application.applicant}
                             </h1>
-                            <span className="shrink-0 font-mono text-[14px] text-muted-foreground">
+                            <span className="font-mono text-[14px] break-all text-muted-foreground">
                                 {application.reference}
                             </span>
                         </div>
@@ -85,13 +85,13 @@ export default function Show({
                             label={application.status_label}
                         />
                     </div>
-                    <p className="mt-1 text-[14px] leading-5 text-muted-foreground">
+                    <p className="mt-1 text-[14px] leading-5 break-words text-muted-foreground">
                         {application.licence_type} first issue · Assigned to{' '}
                         {assigned} · {timing}
                     </p>
                 </header>
 
-                <div className="flex min-h-0 flex-1 gap-12 px-12 pb-6">
+                <div className="flex min-h-0 flex-1 flex-col gap-6 px-4 pb-6 sm:px-6 lg:flex-row lg:gap-12 lg:px-12">
                     <DocumentPanel documents={documents} />
                     <section className="flex min-h-0 min-w-0 flex-1 flex-col">
                         <TextTabs
@@ -196,8 +196,8 @@ function ReviewDecisionFooter({
     };
 
     return (
-        <footer className="flex min-h-24 shrink-0 flex-wrap items-center gap-6 bg-muted px-12 py-4">
-            <p className="flex w-[272px] shrink-0 items-start gap-2 text-[14px] leading-5 whitespace-nowrap">
+        <footer className="flex min-h-24 shrink-0 flex-col gap-4 bg-muted px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-6 sm:px-6 lg:px-12">
+            <p className="flex min-w-0 items-start gap-2 text-[14px] leading-5 sm:w-[272px] sm:shrink-0">
                 <UserCheck className="mt-0.5 size-4 shrink-0" />
                 <span className="font-medium">
                     AI suggests, the inspector decides.
@@ -237,13 +237,13 @@ function ReviewDecisionFooter({
                         )}
                     </div>
 
-                    <div className="flex shrink-0 flex-wrap items-center gap-3">
+                    <div className="flex w-full shrink-0 flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap">
                         <Button
                             type="button"
                             size="lg"
                             disabled={form.processing}
                             onClick={() => recordDecision('approved')}
-                            className="bg-emerald-600 text-white hover:bg-emerald-700"
+                            className="min-h-11 w-full bg-emerald-600 text-white hover:bg-emerald-700 sm:w-auto"
                         >
                             <Check className="size-4" />
                             {pendingDecision === 'approved' && form.processing
@@ -255,7 +255,7 @@ function ReviewDecisionFooter({
                             size="lg"
                             disabled={form.processing}
                             onClick={() => recordDecision('info_requested')}
-                            className="bg-amber-500 text-black hover:bg-amber-600"
+                            className="min-h-11 w-full bg-amber-500 text-black hover:bg-amber-600 sm:w-auto"
                         >
                             <MessageSquareWarning className="size-4" />
                             {pendingDecision === 'info_requested' &&
@@ -269,6 +269,7 @@ function ReviewDecisionFooter({
                             variant="destructive"
                             disabled={form.processing}
                             onClick={() => recordDecision('rejected')}
+                            className="min-h-11 w-full sm:w-auto"
                         >
                             <X className="size-4" />
                             {pendingDecision === 'rejected' && form.processing
