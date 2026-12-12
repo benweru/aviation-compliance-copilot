@@ -1,6 +1,8 @@
 import { Head, router } from '@inertiajs/react';
 import { FlaskConical, Play } from 'lucide-react';
 import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import { PageHeader } from '@/components/avco/page-header';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -64,17 +66,29 @@ export default function Evaluation({
                     title="AI evaluation"
                     description="How well the pre-check finds known problems across the PPL(A) evaluation set."
                     action={
-                        <button
+                        <Button
                             type="button"
                             onClick={runEvaluation}
-                            disabled={running}
-                            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-primary px-4 text-[14px] font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                            loading={running}
+                            loadingText="Running evaluation…"
+                            className="min-h-11 shrink-0"
                         >
                             <Play className="size-4" />
-                            {running ? 'Running…' : 'Run evaluation'}
-                        </button>
+                            Run evaluation
+                        </Button>
                     }
                 />
+
+                {running && (
+                    <div
+                        className="mt-6 flex items-center gap-3 rounded-xl border border-border bg-muted/80 px-4 py-3 text-[14px] leading-5"
+                        role="status"
+                    >
+                        <Spinner className="size-5 shrink-0" />
+                        Running the {latestRun?.cases ?? 36} evaluation cases —
+                        results will update here in a few seconds…
+                    </div>
+                )}
 
                 {!latestRun ? (
                     <div className="mt-10 max-w-[720px] rounded-xl bg-muted p-10">
@@ -90,7 +104,13 @@ export default function Evaluation({
                         </p>
                     </div>
                 ) : (
-                    <>
+                    <div
+                        aria-busy={running}
+                        className={cn(
+                            'transition-opacity duration-200',
+                            running && 'pointer-events-none opacity-50',
+                        )}
+                    >
                         <section
                             aria-label="Evaluation summary"
                             className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-5"
@@ -235,7 +255,7 @@ export default function Evaluation({
                                 </ul>
                             )}
                         </section>
-                    </>
+                    </div>
                 )}
             </main>
         </>

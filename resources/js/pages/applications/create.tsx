@@ -325,11 +325,10 @@ export default function CreateApplication() {
                                 type="submit"
                                 size="lg"
                                 disabled={form.processing}
+                                loading={form.processing}
+                                loadingText="Submitting…"
                                 className="min-h-11 w-full sm:w-auto"
                             >
-                                {form.processing && (
-                                    <Spinner className="size-4" />
-                                )}
                                 Submit application
                             </Button>
                         </div>

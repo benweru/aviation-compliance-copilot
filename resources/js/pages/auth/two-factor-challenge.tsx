@@ -108,6 +108,8 @@ export default function TwoFactorChallenge() {
                                 type="submit"
                                 className="h-11 min-h-11 w-full"
                                 disabled={processing}
+                                loading={processing}
+                                loadingText="Verifying…"
                             >
                                 Continue
                             </Button>

@@ -1,5 +1,6 @@
 import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
+import { Loader2Icon } from "lucide-react"
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
@@ -39,19 +40,42 @@ function Button({
   variant,
   size,
   asChild = false,
+  loading = false,
+  loadingText,
+  children,
+  disabled,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean
+    /** Shows a spinner, swaps the label for loadingText and disables the button. */
+    loading?: boolean
+    loadingText?: React.ReactNode
   }) {
   const Comp = asChild ? Slot : "button"
+  const busy = loading && !asChild
 
   return (
     <Comp
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
+      data-loading={busy ? "true" : undefined}
+      aria-busy={busy || undefined}
+      disabled={disabled || busy}
+      className={cn(
+        buttonVariants({ variant, size, className }),
+        busy && "data-[loading=true]:disabled:opacity-90"
+      )}
       {...props}
-    />
+    >
+      {busy ? (
+        <>
+          <Loader2Icon aria-hidden="true" className="size-4 animate-spin" />
+          <span role="status">{loadingText ?? children}</span>
+        </>
+      ) : (
+        children
+      )}
+    </Comp>
   )
 }
 

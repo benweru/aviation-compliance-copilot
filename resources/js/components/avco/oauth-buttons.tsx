@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+import { Spinner } from '@/components/ui/spinner';
 
 function GoogleIcon() {
     return (
@@ -48,6 +50,19 @@ export function OauthButtons({
     /** Extra sign-in options (e.g. passkey) grouped under the same divider. */
     children?: React.ReactNode;
 }) {
+    const [redirecting, setRedirecting] = useState<'google' | 'github' | null>(
+        null,
+    );
+
+    // Clear the busy state when the browser restores this page from the
+    // back/forward cache after the user returns from the provider.
+    useEffect(() => {
+        const reset = () => setRedirecting(null);
+        window.addEventListener('pageshow', reset);
+
+        return () => window.removeEventListener('pageshow', reset);
+    }, []);
+
     const oauthEnabled =
         oauthProviders?.google === true || oauthProviders?.github === true;
 
@@ -78,9 +93,33 @@ export function OauthButtons({
                         <a
                             href="/auth/google/redirect"
                             aria-label="Continue with Google"
+                            aria-busy={redirecting === 'google'}
+                            aria-disabled={
+                                redirecting !== null && redirecting !== 'google'
+                            }
+                            className={
+                                redirecting !== null && redirecting !== 'google'
+                                    ? 'pointer-events-none opacity-50'
+                                    : undefined
+                            }
+                            onClick={(event) => {
+                                if (redirecting !== null) {
+                                    event.preventDefault();
+
+                                    return;
+                                }
+
+                                setRedirecting('google');
+                            }}
                         >
-                            <GoogleIcon />
-                            Continue with Google
+                            {redirecting === 'google' ? (
+                                <Spinner className="size-4" />
+                            ) : (
+                                <GoogleIcon />
+                            )}
+                            {redirecting === 'google'
+                                ? 'Redirecting to Google…'
+                                : 'Continue with Google'}
                         </a>
                     </Button>
                 )}
@@ -93,9 +132,33 @@ export function OauthButtons({
                         <a
                             href="/auth/github/redirect"
                             aria-label="Continue with GitHub"
+                            aria-busy={redirecting === 'github'}
+                            aria-disabled={
+                                redirecting !== null && redirecting !== 'github'
+                            }
+                            className={
+                                redirecting !== null && redirecting !== 'github'
+                                    ? 'pointer-events-none opacity-50'
+                                    : undefined
+                            }
+                            onClick={(event) => {
+                                if (redirecting !== null) {
+                                    event.preventDefault();
+
+                                    return;
+                                }
+
+                                setRedirecting('github');
+                            }}
                         >
-                            <GitHubIcon />
-                            Continue with GitHub
+                            {redirecting === 'github' ? (
+                                <Spinner className="size-4" />
+                            ) : (
+                                <GitHubIcon />
+                            )}
+                            {redirecting === 'github'
+                                ? 'Redirecting to GitHub…'
+                                : 'Continue with GitHub'}
                         </a>
                     </Button>
                 )}

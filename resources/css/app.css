@@ -368,3 +368,22 @@
 .avco-tabs-scroll::-webkit-scrollbar {
     display: none;
 }
+
+@keyframes avco-spinner-pulse {
+    0%,
+    100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.35;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    /* Rotation is removed, but loading stays visible as a gentle pulse
+       alongside the loading label ("Signing in…", "Running evaluation…"). */
+    .animate-spin,
+    .avco-spinner-ring {
+        animation: avco-spinner-pulse 1.4s ease-in-out infinite !important;
+    }
+}

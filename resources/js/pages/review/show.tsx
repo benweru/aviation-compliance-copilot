@@ -242,6 +242,11 @@ function ReviewDecisionFooter({
                             type="button"
                             size="lg"
                             disabled={form.processing}
+                            loading={
+                                pendingDecision === 'approved' &&
+                                form.processing
+                            }
+                            loadingText="Approving…"
                             onClick={() => recordDecision('approved')}
                             className="min-h-11 w-full bg-emerald-600 text-white hover:bg-emerald-700 sm:w-auto"
                         >
@@ -254,6 +259,11 @@ function ReviewDecisionFooter({
                             type="button"
                             size="lg"
                             disabled={form.processing}
+                            loading={
+                                pendingDecision === 'info_requested' &&
+                                form.processing
+                            }
+                            loadingText="Sending…"
                             onClick={() => recordDecision('info_requested')}
                             className="min-h-11 w-full bg-amber-500 text-black hover:bg-amber-600 sm:w-auto"
                         >
@@ -268,6 +278,11 @@ function ReviewDecisionFooter({
                             size="lg"
                             variant="destructive"
                             disabled={form.processing}
+                            loading={
+                                pendingDecision === 'rejected' &&
+                                form.processing
+                            }
+                            loadingText="Rejecting…"
                             onClick={() => recordDecision('rejected')}
                             className="min-h-11 w-full sm:w-auto"
                         >
@@ -286,6 +301,8 @@ function ReviewDecisionFooter({
                     <Button
                         type="button"
                         disabled={claiming}
+                        loading={claiming}
+                        loadingText="Claiming…"
                         onClick={() =>
                             router.post(
                                 `/review/${application.id}/claim`,

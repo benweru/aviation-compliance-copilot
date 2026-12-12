@@ -131,6 +131,8 @@ export default function ApplicationShow({
                                     type="button"
                                     variant="destructive"
                                     disabled={withdrawForm.processing}
+                                    loading={withdrawForm.processing}
+                                    loadingText="Withdrawing…"
                                     onClick={() =>
                                         withdrawForm.post(
                                             `/applications/${application.id}/withdraw`,
@@ -192,6 +194,8 @@ export default function ApplicationShow({
                                 type="submit"
                                 className="mt-4"
                                 disabled={form.processing}
+                                loading={form.processing}
+                                loadingText="Resubmitting…"
                             >
                                 Resubmit application
                             </Button>

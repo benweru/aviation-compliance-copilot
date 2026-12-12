@@ -4,6 +4,7 @@ import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileCo
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
+import { Spinner } from '@/components/ui/spinner';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -105,7 +106,12 @@ export default function DeleteUser() {
                                                 type="submit"
                                                 data-test="confirm-delete-user-button"
                                             >
-                                                Delete account
+                                                {processing && (
+                                                    <Spinner className="mr-2" />
+                                                )}
+                                                {processing
+                                                    ? 'Deleting…'
+                                                    : 'Delete account'}
                                             </button>
                                         </Button>
                                     </DialogFooter>

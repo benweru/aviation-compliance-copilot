@@ -75,6 +75,8 @@ export default function Queue({
                         <Button
                             size="lg"
                             disabled={claiming || waiting === 0}
+                            loading={claiming}
+                            loadingText="Claiming…"
                             className="avco-btn avco-btn-primary"
                             onClick={() =>
                                 router.post(
@@ -87,29 +89,7 @@ export default function Queue({
                                 )
                             }
                         >
-                            <span className="avco-loading-btn__stack">
-                                <span
-                                    className={
-                                        claiming
-                                            ? 'avco-loading-btn__idle avco-loading-btn__idle--hidden'
-                                            : 'avco-loading-btn__idle'
-                                    }
-                                    aria-hidden={claiming}
-                                >
-                                    Claim next application
-                                </span>
-                                <span
-                                    className={
-                                        claiming
-                                            ? 'avco-loading-btn__busy'
-                                            : 'avco-loading-btn__busy avco-loading-btn__busy--hidden'
-                                    }
-                                    aria-hidden={!claiming}
-                                >
-                                    <span className="avco-spinner-ring" />
-                                    Claim next application
-                                </span>
-                            </span>
+                            Claim next application
                         </Button>
                     }
                 />

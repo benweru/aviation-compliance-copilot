@@ -167,12 +167,12 @@ export default function Inspectors({
                             <Button
                                 type="submit"
                                 disabled={form.processing}
+                                loading={form.processing}
+                                loadingText="Creating…"
                                 className="min-h-11 w-full"
                             >
                                 <UserPlus className="size-4" />
-                                {form.processing
-                                    ? 'Creating…'
-                                    : 'Create inspector'}
+                                Create inspector
                             </Button>
                         </form>
                     </section>

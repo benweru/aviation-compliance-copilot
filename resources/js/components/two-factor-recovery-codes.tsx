@@ -91,6 +91,8 @@ export default function TwoFactorRecoveryCodes({
                                     type="submit"
                                     disabled={processing}
                                     aria-describedby="regenerate-warning"
+                                    loading={processing}
+                                    loadingText="Regenerating…"
                                 >
                                     <RefreshCw /> Regenerate codes
                                 </Button>

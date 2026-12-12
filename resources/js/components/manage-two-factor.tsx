@@ -66,6 +66,8 @@ export default function ManageTwoFactor(props: Props) {
                                     variant="destructive"
                                     type="submit"
                                     disabled={processing}
+                                    loading={processing}
+                                    loadingText="Disabling…"
                                 >
                                     Disable 2FA
                                 </Button>
@@ -100,7 +102,12 @@ export default function ManageTwoFactor(props: Props) {
                                 onSuccess={() => setShowSetupModal(true)}
                             >
                                 {({ processing }) => (
-                                    <Button type="submit" disabled={processing}>
+                                    <Button
+                                        type="submit"
+                                        disabled={processing}
+                                        loading={processing}
+                                        loadingText="Enabling…"
+                                    >
                                         Enable 2FA
                                     </Button>
                                 )}

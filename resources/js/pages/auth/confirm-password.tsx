@@ -3,7 +3,6 @@ import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/password/confirm';
 import {
     index as confirmOptions,
@@ -47,8 +46,9 @@ export default function ConfirmPassword() {
                                 className="h-11 min-h-11 w-full"
                                 disabled={processing}
                                 data-test="confirm-password-button"
+                                loading={processing}
+                                loadingText="Confirming…"
                             >
-                                {processing && <Spinner />}
                                 Confirm password
                             </Button>
                         </div>

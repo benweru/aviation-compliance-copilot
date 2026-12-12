@@ -217,6 +217,8 @@ function TwoFactorVerificationStep({
                                 disabled={
                                     processing || code.length < OTP_MAX_LENGTH
                                 }
+                                loading={processing}
+                                loadingText="Confirming…"
                             >
                                 Confirm
                             </Button>
