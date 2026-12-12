@@ -6,6 +6,7 @@ import {
     Pagination,
 } from '@/components/avco/application-table';
 import { PageHeader } from '@/components/avco/page-header';
+import { QueuePipeline, type Sla } from '@/components/avco/queue-pipeline';
 import { TextTabs } from '@/components/avco/text-tabs';
 import { Button } from '@/components/ui/button';
 import type { ApplicationRow, Paginated } from '@/types/avco';
@@ -14,6 +15,7 @@ type Props = {
     applications: Paginated<ApplicationRow>;
     counts: Record<string, number>;
     waiting: number;
+    sla: Sla;
     filters: { status: string | null; search: string };
 };
 
@@ -31,6 +33,7 @@ export default function Queue({
     applications,
     counts,
     waiting,
+    sla,
     filters,
 }: Props) {
     const [search, setSearch] = useState(filters.search);
@@ -94,7 +97,9 @@ export default function Queue({
                     }
                 />
 
-                <div className="mt-8 flex min-w-0 flex-col gap-4 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-x-6 md:gap-y-3">
+                <QueuePipeline counts={counts} sla={sla} hrefFor={tabHref} />
+
+                <div className="mt-6 flex min-w-0 flex-col gap-4 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-x-6 md:gap-y-3">
                     <TextTabs
                         active={filters.status ?? 'all'}
                         tabs={STATUS_TABS.map(([key, label]) => ({

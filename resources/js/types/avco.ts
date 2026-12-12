@@ -85,7 +85,16 @@ export type LogbookSummary = {
     mismatch: boolean;
     below_minimum: boolean;
     mode: string | null;
+    hours: HourBar[];
 } | null;
+
+export type HourBar = {
+    key: string;
+    label: string;
+    minimum: number;
+    extracted: number | null;
+    declared: number | null;
+};
 
 export type Paginated<T> = {
     data: T[];
