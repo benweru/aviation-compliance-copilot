@@ -39,6 +39,7 @@ export type DocumentItem = {
     is_image: boolean;
     url: string;
     sha256: string;
+    available: boolean;
 };
 
 export type HistoryItem = {
