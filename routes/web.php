@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\InspectorController;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\Auth\OAuthController;
@@ -61,6 +62,14 @@ Route::middleware(['auth', 'verified', PreventBackHistory::class])->group(functi
     Route::post('evaluation/runs', [EvaluationController::class, 'store'])
         ->middleware(['can:viewAny,'.Application::class, 'throttle:3,1'])
         ->name('evaluation.store');
+
+    // Admin: inspector accounts (inspectors cannot self-register)
+    Route::get('admin/inspectors', [InspectorController::class, 'index'])
+        ->middleware('can:manageInspectors')
+        ->name('admin.inspectors.index');
+    Route::post('admin/inspectors', [InspectorController::class, 'store'])
+        ->middleware(['can:manageInspectors', 'throttle:10,1'])
+        ->name('admin.inspectors.store');
 });
 
 require __DIR__.'/settings.php';

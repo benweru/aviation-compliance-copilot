@@ -65,6 +65,12 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         ];
     }
 
+    /** Admins manage inspector accounts. */
+    public function isAdmin(): bool
+    {
+        return $this->role === Role::Admin;
+    }
+
     /** Inspectors and admins can work the review queue. */
     public function isInspector(): bool
     {

@@ -62,7 +62,7 @@ export default function Show({
     return (
         <>
             <Head title={application.reference} />
-            <div className="flex min-h-svh flex-col overflow-hidden">
+            <div className="flex min-h-svh flex-col lg:h-svh lg:overflow-hidden">
                 <header className="shrink-0 px-4 pt-6 pb-4 sm:px-6 sm:pt-8 sm:pb-6 lg:px-12">
                     <Link
                         href="/queue"
@@ -91,9 +91,9 @@ export default function Show({
                     </p>
                 </header>
 
-                <div className="flex min-h-0 flex-1 flex-col gap-6 px-4 pb-6 sm:px-6 lg:flex-row lg:gap-12 lg:px-12">
+                <div className="flex flex-1 flex-col gap-6 px-4 pb-6 sm:px-6 lg:min-h-0 lg:flex-row lg:gap-12 lg:px-12">
                     <DocumentPanel documents={documents} />
-                    <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+                    <section className="flex min-w-0 flex-1 flex-col lg:min-h-0">
                         <TextTabs
                             active={tab}
                             onSelect={setTab}
@@ -122,7 +122,7 @@ export default function Show({
                         />
                         <div
                             id={tabPanelId(tab)}
-                            className="min-h-0 flex-1 overflow-y-auto pt-4"
+                            className="flex-1 pt-4 lg:min-h-0 lg:overflow-y-auto"
                             role="tabpanel"
                             aria-labelledby={tabButtonId(tab)}
                         >
