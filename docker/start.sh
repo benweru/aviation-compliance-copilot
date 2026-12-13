@@ -38,7 +38,7 @@ else
     echo "Regulations already loaded (${clause_count} clauses)."
 fi
 
-# The seeder updates the four demo accounts and deletes then recreates the
+# The seeder updates the demo accounts and deletes then recreates the
 # demo applications. Skip it once any user exists, so a restart does not
 # wipe an in-progress demo. The container disk is ephemeral: see docs/DEPLOY.md.
 if [ "${AVCO_SEED_DEMO:-false}" = "true" ]; then

@@ -29,7 +29,7 @@ For the Seabury interview, Mon 14 Dec 2026, 11:00 EAT. All data is synthetic. Pa
 
 ## 5. Applicant resubmits (40 s)
 
-- In the private window sign in as `applicant2@avco.test` (Faith Njeri Mwangi; she submitted 04804). Open the application.
+- In the private window sign in as `applicant4@avco.test` (Lucy Chebet Kirui; she submitted 04804). Open the application.
 - The card shows the inspector's reason and an answer box. Type a short answer and Resubmit.
 - Back in the inspector window: the file is in the queue again as Submitted, re-checked, and "Claim next application" can take it.
 
