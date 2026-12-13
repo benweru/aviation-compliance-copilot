@@ -129,14 +129,15 @@ Queue. A new submission calls `RunComplianceCheck::dispatch` from `ApplicationCo
 
 Password `password` for every row. These accounts are for the demo only.
 
-| Email                | Name                | Role      |
-| -------------------- | ------------------- | --------- |
-| applicant@avco.test  | Brian Otieno Omondi | Applicant |
-| applicant2@avco.test | Faith Njeri Mwangi  | Applicant |
-| inspector@avco.test  | Daniel Kiprop       | Inspector |
-| admin@avco.test      | Grace Wanjiku       | Admin     |
+| Email                  | Name                                                                     | Role      |
+| ---------------------- | ------------------------------------------------------------------------ | --------- |
+| applicant@avco.test    | Brian Otieno Omondi                                                      | Applicant |
+| applicant2@avco.test   | Faith Njeri Mwangi                                                       | Applicant |
+| applicant3-8@avco.test | One per remaining demo pilot (Hassan, Lucy, Peter, Sharon, Kevin, Mercy) | Applicant |
+| inspector@avco.test    | Daniel Kiprop                                                            | Inspector |
+| admin@avco.test        | Grace Wanjiku                                                            | Admin     |
 
-The login page prints the first, third, and fourth addresses when `AVCO_SHOW_DEMO_LOGINS` is true. It omits `applicant2@avco.test`.
+The login page prints the applicant@, inspector@ and admin@ addresses when `AVCO_SHOW_DEMO_LOGINS` is true. It omits `applicant2@avco.test`.
 
 ### Tests
 

@@ -15,9 +15,16 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // One applicant account per demo pilot, so each applicant login sees only their own application.
         $users = [
             ['applicant@avco.test', 'Brian Otieno Omondi', Role::Applicant],
             ['applicant2@avco.test', 'Faith Njeri Mwangi', Role::Applicant],
+            ['applicant3@avco.test', 'Hassan Ali Abdi', Role::Applicant],
+            ['applicant4@avco.test', 'Lucy Chebet Kirui', Role::Applicant],
+            ['applicant5@avco.test', 'Peter Kamau Ndegwa', Role::Applicant],
+            ['applicant6@avco.test', 'Sharon Akinyi Odhiambo', Role::Applicant],
+            ['applicant7@avco.test', 'Kevin Mutua Musyoka', Role::Applicant],
+            ['applicant8@avco.test', 'Mercy Atieno Ouma', Role::Applicant],
             ['inspector@avco.test', 'Daniel Kiprop', Role::Inspector],
             ['admin@avco.test', 'Grace Wanjiku', Role::Admin],
         ];

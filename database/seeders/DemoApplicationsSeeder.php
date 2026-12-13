@@ -25,8 +25,10 @@ class DemoApplicationsSeeder extends Seeder
 {
     public function run(ApplicationWorkflow $workflow, SyntheticDocumentFactory $docs, ComplianceCheck $check, LlmGateway $gateway): void
     {
-        $brian = User::where('email', 'applicant@avco.test')->firstOrFail();
-        $faith = User::where('email', 'applicant2@avco.test')->firstOrFail();
+        // Each pilot owns their own application: applicant@ (Brian), applicant2@ (Faith), applicant3@..applicant8@.
+        $owner = fn (string $email): User => User::where('email', $email)->firstOrFail();
+        $brian = $owner('applicant@avco.test');
+        $faith = $owner('applicant2@avco.test');
         $inspector = User::where('email', 'inspector@avco.test')->firstOrFail();
 
         // Re-runnable: start from a clean set of demo applications (clauses are kept).
@@ -41,25 +43,25 @@ class DemoApplicationsSeeder extends Seeder
             ['owner' => $faith, 'name' => 'Faith Njeri Mwangi', 'dob' => '1999-09-02', 'days_ago' => 9,
                 'total' => 47.0, 'pic' => 15.0, 'solo' => 11.0, 'xc' => 5.5, 'class' => 2, 'valid_for_days' => -12],
             // 3. Planted defect: applicant is 16 (minimum is 17).
-            ['owner' => $brian, 'name' => 'Hassan Ali Abdi', 'dob' => Carbon::now()->subYears(16)->subMonths(3)->toDateString(), 'days_ago' => 4,
+            ['owner' => $owner('applicant3@avco.test'), 'name' => 'Hassan Ali Abdi', 'dob' => Carbon::now()->subYears(16)->subMonths(3)->toDateString(), 'days_ago' => 4,
                 'total' => 44.0, 'pic' => 14.0, 'solo' => 10.5, 'xc' => 5.0, 'class' => 2, 'valid_for_days' => 200],
             // 4. Planted defects: 34 h in the logbook (minimum 40) and 45 h declared (mismatch). Under review.
-            ['owner' => $faith, 'name' => 'Lucy Chebet Kirui', 'dob' => '2000-01-23', 'days_ago' => 13,
+            ['owner' => $owner('applicant4@avco.test'), 'name' => 'Lucy Chebet Kirui', 'dob' => '2000-01-23', 'days_ago' => 13,
                 'total' => 34.0, 'declared_total' => 45.0, 'pic' => 9.0, 'solo' => 8.0, 'xc' => 3.5, 'class' => 2, 'valid_for_days' => 150,
                 'status' => ApplicationStatus::UnderReview],
             // 5. Planted defect (minor): middle initial on the medical certificate. Under review.
-            ['owner' => $brian, 'name' => 'Peter Kamau Ndegwa', 'medical_name' => 'Peter K. Ndegwa', 'dob' => '1997-06-11', 'days_ago' => 7,
+            ['owner' => $owner('applicant5@avco.test'), 'name' => 'Peter Kamau Ndegwa', 'medical_name' => 'Peter K. Ndegwa', 'dob' => '1997-06-11', 'days_ago' => 7,
                 'total' => 61.3, 'pic' => 22.0, 'solo' => 13.0, 'xc' => 7.0, 'class' => 2, 'valid_for_days' => 250,
                 'status' => ApplicationStatus::UnderReview],
             // 6. Planted defect: Class 3 medical (PPL needs Class 2).
-            ['owner' => $faith, 'name' => 'Sharon Akinyi Odhiambo', 'dob' => '2001-11-30', 'days_ago' => 2,
+            ['owner' => $owner('applicant6@avco.test'), 'name' => 'Sharon Akinyi Odhiambo', 'dob' => '2001-11-30', 'days_ago' => 2,
                 'total' => 49.5, 'pic' => 16.0, 'solo' => 10.0, 'xc' => 5.0, 'class' => 3, 'valid_for_days' => 320],
             // 7. Clean, approved.
-            ['owner' => $brian, 'name' => 'Kevin Mutua Musyoka', 'dob' => '1995-03-14', 'days_ago' => 14,
+            ['owner' => $owner('applicant7@avco.test'), 'name' => 'Kevin Mutua Musyoka', 'dob' => '1995-03-14', 'days_ago' => 14,
                 'total' => 58.0, 'pic' => 20.0, 'solo' => 12.0, 'xc' => 6.0, 'class' => 2, 'valid_for_days' => 280,
                 'status' => ApplicationStatus::Approved, 'reason' => 'All PPL(A) requirements met. Documents verified against the logbook and medical.'],
             // 8. Expired medical, rejected.
-            ['owner' => $faith, 'name' => 'Mercy Atieno Ouma', 'dob' => '1998-08-08', 'days_ago' => 12,
+            ['owner' => $owner('applicant8@avco.test'), 'name' => 'Mercy Atieno Ouma', 'dob' => '1998-08-08', 'days_ago' => 12,
                 'total' => 46.0, 'pic' => 15.5, 'solo' => 10.5, 'xc' => 5.5, 'class' => 2, 'valid_for_days' => -40,
                 'status' => ApplicationStatus::Rejected, 'reason' => 'Class 2 medical expired before the application. Renew it and resubmit.'],
         ];

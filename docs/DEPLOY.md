@@ -103,6 +103,7 @@ Demo passwords are `password` for all four accounts:
 
 - `applicant@avco.test` (Brian Otieno Omondi, applicant)
 - `applicant2@avco.test` (Faith Njeri Mwangi, applicant)
+- `applicant3@avco.test` to `applicant8@avco.test` (one per remaining demo pilot, applicant)
 - `inspector@avco.test` (Daniel Kiprop, inspector)
 - `admin@avco.test` (Grace Wanjiku, admin)
 
